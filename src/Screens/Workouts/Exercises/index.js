@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View, ScrollView, Image, Switch, ImageBackground, TouchableOpacity } from 'react-native';
+import { Text, View, ScrollView, Image, Switch, ImageBackground, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native'; // Importa o hook de navegação
 import { FontAwesome } from '@expo/vector-icons'; // Importa os ícones do FontAwesome
 import styles from "./style";
-import SupinoRetoComBarra from "../../../../assets/SupinoRetoComBarra.png"
-
-// URL da imagem padrão caso o image_text esteja vazio ou inválido
-const defaultImage = 'https://via.placeholder.com/410x280.png?text=No+Image';
+import SupinoRetoComBarra from "../../../../assets/SupinoRetoComBarra.png";
+import CapaTreino from "../../../../assets/CapaTreino.png"; // imagem padrão quando o treino não tem foto
 
 const Exercicios = ({ route }) => {
   const { treino } = route.params;
@@ -24,15 +22,15 @@ const Exercicios = ({ route }) => {
     setSwitchStates(updatedSwitchStates);  // Atualiza o estado
   };
 
-  // Verifica se o treino possui uma imagem válida, caso contrário, usa uma imagem padrão
-  const imageUri = treino.image_text && treino.image_text.trim() !== '' ? treino.image_text : defaultImage;
+  // Usa a foto do treino (se existir) ou a imagem padrão
+  const imageSource = treino.imagemUrl ? { uri: treino.imagemUrl } : CapaTreino;
 
   return (
     <ScrollView style={styles.container}>
       {/* Usa a imagem do banco de dados ou a imagem padrão */}
       <ImageBackground
         style={{ width: '100%', height: 280, justifyContent: "flex-start" }}
-        source={{ uri: imageUri }}
+        source={imageSource}
       >
         {/* Botão de voltar com setinha */}
         <TouchableOpacity 
@@ -54,19 +52,19 @@ const Exercicios = ({ route }) => {
 
       <View style={{ padding: 20 }}>
         <View style={{ flexDirection: "row", alignSelf: "center" }}>
-          <Text style={styles.treinoTitle}>{treino.nome_treino}</Text>
-          <Text style={styles.GrupoMuscle}> - {treino.grupo_muscular}</Text>
+          <Text style={styles.treinoTitle}>{treino.nome}</Text>
+          <Text style={styles.GrupoMuscle}> - {treino.grupoMuscular}</Text>
         </View>
 
         <ScrollView>
           {treino.exercicios.map((exercicio, index) => (
-            <View key={index} style={styles.cardTreino}>
+            <View key={exercicio.id} style={styles.cardTreino}>
               <Image source={SupinoRetoComBarra} style={styles.exercicioImage} />
 
               {/* Coluna com informações do exercício */}
               <View style={{ flexDirection: "column", marginLeft: 20 }}>
                 <View style={{ marginBottom: 7 }}>
-                  <Text style={{ color: "#fff", fontWeight: "bold", fontSize: 14 }}>{exercicio.nome_exercicio}</Text>
+                  <Text style={{ color: "#fff", fontWeight: "bold", fontSize: 14 }}>{exercicio.nome}</Text>
                 </View>
 
                 {/* Linha com detalhes: séries, repetições e carga */}

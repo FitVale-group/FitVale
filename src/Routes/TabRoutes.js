@@ -3,42 +3,26 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Icon2 from "react-native-vector-icons/Entypo";
 import { FontAwesome6 } from '@expo/vector-icons';
 import Home from '../Screens/Home';
-import Mountedworkouts from '../Screens/Workouts/Mounted workouts/index';
+import Mountedworkouts from '../Screens/Workouts/MountedWorkouts/index';
 import Pagamentos from '../Screens/Payments/index';
 import Perfil from '../Screens/profile/index';
 import Chat from '../Screens/Chat/index';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getTheme } from '../Services/session';
 
 const Tab = createBottomTabNavigator();
 
 function MyTabs({ navigation }) {
-  const [tabBarColor, setTabBarColor] = useState("#14151A"); // Cor padrão para tema escuro
-  const [cordesativado, setcordesativado] = useState("#14151A"); // Cor padrão para tema escuro
+  const [escuro, setEscuro] = useState(false); // padrão do app: tema claro
 
+  // Recarrega o tema sempre que a tela ganha foco (ex.: ao voltar da tela de Temas)
   useEffect(() => {
-    const loadTheme = async () => {
-      const storedTheme = await AsyncStorage.getItem('theme'); // Carrega o tema do AsyncStorage
-      if (storedTheme === 'claro') {
-        setTabBarColor("#ffffff"); // Se o tema for claro, define o fundo como branco
-        setcordesativado("#000"); 
-      } else {
-        setTabBarColor("#111827"); // Se o tema for escuro, mantém o fundo atual
-        setcordesativado("#8E8E8F");
-      }
-    };
+    const loadTheme = () => getTheme().then((tema) => setEscuro(tema === 'escuro'));
+    loadTheme();
+    return navigation.addListener('focus', loadTheme);
+  }, [navigation]);
 
-    loadTheme(); // Carrega o tema assim que o componente for montado
-
-    // Adiciona listener para mudanças no AsyncStorage e atualiza automaticamente
-    const listener = navigation.addListener('focus', () => {
-      loadTheme();
-    });
-
-    // Limpeza ao desmontar o componente
-    return () => {
-      listener();
-    };
-  }, [navigation]); // Recarrega o tema sempre que a tela for focada
+  const tabBarColor = escuro ? "#111827" : "#ffffff";
+  const cordesativado = escuro ? "#8E8E8F" : "#000";
 
   return (
     <Tab.Navigator

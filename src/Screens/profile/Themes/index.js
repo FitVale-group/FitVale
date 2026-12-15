@@ -1,36 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, Image, TouchableOpacity } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RadioButton } from 'react-native-paper';
 import styles from './style';
 import Claro from "../../../../assets/Claro.png";
 import Escuro from "../../../../assets/Escuro.png";
 import { FontAwesome } from '@expo/vector-icons'; // Importa a biblioteca de ícones
+import { getTheme, setTheme as salvarTema } from '../../../Services/session';
 
 const Themes = ({ navigation }) => {
   const [checked, setChecked] = useState(null); // Estado inicial como null
 
-  // Função para carregar o tema salvo do AsyncStorage
-  const loadTheme = async () => {
-    try {
-      const savedTheme = await AsyncStorage.getItem('theme');
-      if (savedTheme !== null) {
-        setChecked(savedTheme); // Define o tema salvo como o estado inicial
-      } else {
-        setChecked('claro'); // Se não houver tema salvo, o padrão será 'claro'
-      }
-    } catch (error) {
-      console.error('Erro ao carregar o tema:', error);
-    }
-  };
-
   useEffect(() => {
-    loadTheme(); // Carrega o tema salvo quando o componente é montado
+    getTheme().then(setChecked); // Carrega o tema salvo (padrão: claro)
   }, []);
 
   const setTheme = async (theme) => {
     try {
-      await AsyncStorage.setItem('theme', theme); // Salva o tema no AsyncStorage
+      await salvarTema(theme);
       navigation.goBack(); // Volta para a tela anterior (Perfil)
     } catch (error) {
       console.error('Erro ao salvar tema:', error);

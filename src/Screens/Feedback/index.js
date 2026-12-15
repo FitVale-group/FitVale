@@ -1,73 +1,42 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Text, View, Image, TextInput, TouchableOpacity, Alert } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons'; // Importa a biblioteca de ícones
-import estrelas from "../../../assets/estrelas_feedback.png";
 import FitValeLogo from "../../../assets/FitValeLogo.png";
 import Sininho from "../../../assets/Sininho.png";
 import styles from './style'; // Importe os estilos do novo arquivo
-import { API_IP } from "../../Services/ipConfig";
-import AsyncStorage from '@react-native-async-storage/async-storage'; // Certifique-se de ter este pacote instalado
+import usePerfil from '../../hooks/usePerfil';
+import { enviarFeedback } from '../../Services/feedbackService';
+import { errorMessage } from '../../Services/api';
 
 export default function App({ navigation }) {
-  const [feedback, setFeedback] = useState(''); // Estado para armazenar o texto do feedback
-  const [estrelas, setEstrelas] = useState(0);  // Estado para armazenar a quantidade de estrelas
-  const [imagem, setImagem] = useState(null);   // Estado para a URL da imagem de perfil
+  const { perfil } = usePerfil();
+  const [feedback, setFeedback] = useState(''); // Texto do feedback
+  const [estrelas, setEstrelas] = useState(0);  // Quantidade de estrelas
+  const [enviando, setEnviando] = useState(false);
 
-  const enviarFeedback = () => {
-    // URL do script PHP
-    const url = `${API_IP}/pam3etim/apireact/PostFeedback.php`;
+  const enviar = async () => {
+    if (enviando) return;
+    if (estrelas === 0) {
+      Alert.alert('Atenção', 'Escolha de 1 a 5 estrelas para avaliar.');
+      return;
+    }
+    if (!feedback.trim()) {
+      Alert.alert('Atenção', 'Escreva uma mensagem para nos ajudar a melhorar.');
+      return;
+    }
 
-    // Dados a serem enviados para o servidor
-    const dados = new FormData();
-    dados.append('feedback', feedback);
-    dados.append('estrelas', estrelas);
-
-    // Envia os dados para o servidor usando fetch
-    fetch(url, {
-      method: 'POST',
-      body: dados,
-    })
-      .then(response => response.text())
-      .then(responseText => {
-        Alert.alert('Feedback enviado', 'Obrigado pelo seu feedback!');
-        setFeedback(''); // Limpa o campo de feedback após o envio
-        setEstrelas(0);  // Reseta as estrelas após o envio
-      })
-      .catch(error => {
-        console.error(error);
-        Alert.alert('Erro', 'Ocorreu um erro ao enviar seu feedback. Tente novamente mais tarde.');
-      });
+    setEnviando(true);
+    try {
+      await enviarFeedback(feedback.trim(), estrelas);
+      Alert.alert('Feedback enviado', 'Obrigado pelo seu feedback!');
+      setFeedback(''); // Limpa o campo de feedback após o envio
+      setEstrelas(0);  // Reseta as estrelas após o envio
+    } catch (error) {
+      Alert.alert('Erro', errorMessage(error, 'Ocorreu um erro ao enviar seu feedback. Tente novamente mais tarde.'));
+    } finally {
+      setEnviando(false);
+    }
   };
-
-  useEffect(() => {
-    const fetchUserInfo = async () => {
-      try {
-        const userId = await AsyncStorage.getItem('userId');
-        if (!userId) {
-          console.error('ID do usuário não encontrado');
-          return;
-        }
-
-        const response = await fetch(`${API_IP}/pam3etim/apireact/GetProfile.php`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
-          body: `user_id=${userId}`,
-        });
-
-        const data = await response.json();
-        if (!data.error) {
-          setImagem(data.Imagem); // Define a URL da imagem no estado
-        } else {
-          console.error(data.error);
-        }
-      } catch (error) {
-        console.error('Erro ao buscar informações do usuário:', error);
-      }
-    };
-    fetchUserInfo();
-  }, []);
 
   // Função para renderizar as estrelas
   const renderEstrelas = () => {
@@ -87,8 +56,8 @@ export default function App({ navigation }) {
   return (
     <View style={styles.container}>
       <View style={styles.NavBar}>
-        {imagem ? (
-          <Image source={{ uri: imagem }} style={{ width: 50, height: 50, borderRadius: 25, marginEnd: 92 }} />
+        {perfil?.imagem ? (
+          <Image source={{ uri: perfil.imagem }} style={{ width: 50, height: 50, borderRadius: 25, marginEnd: 92 }} />
         ) : (
           <Image source={FitValeLogo} style={{ marginEnd: 92, alignSelf: 'center' }} />
         )}
@@ -128,8 +97,8 @@ export default function App({ navigation }) {
         />
 
         {/* Botão */}
-        <TouchableOpacity style={styles.submitButton} onPress={enviarFeedback}>
-          <Text style={styles.submitButtonText}>Enviar meu feedback</Text>
+        <TouchableOpacity style={styles.submitButton} onPress={enviar} disabled={enviando}>
+          <Text style={styles.submitButtonText}>{enviando ? 'Enviando...' : 'Enviar meu feedback'}</Text>
         </TouchableOpacity>
       </View>
     </View>

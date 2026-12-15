@@ -1,172 +1,95 @@
-import React, { useState, useEffect } from 'react';
-import { Text, View, Image, TouchableOpacity, FlatList } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { API_IP } from "../../Services/ipConfig"; // Certifique-se de que a URL esteja correta
+import React, { useCallback, useState } from 'react';
+import { Text, View, Image, TouchableOpacity, FlatList, Alert } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import styleClaro from './styleClaro';
 import styleEscuro from './styleEscuro';
-import fotoSistema from '../../../assets/fotoSistema.png'
+import fotoSistema from '../../../assets/fotoSistema.png';
+import useThemeStyle from '../../hooks/useThemeStyle';
+import usePerfil from '../../hooks/usePerfil';
+import { getConversas } from '../../Services/chatService';
+
+const INTERVALO_ATUALIZACAO_MS = 5000;
 
 const Chat = ({ navigation }) => {
-  const [dados, setDados] = useState([]); // Dados dos usuários que iniciaram conversas
-  const [usuariosConversasIniciadas, setUsuariosConversasIniciadas] = useState([]); // Informações completas dos usuários
-  const [imagem, setImagem] = useState(""); // Imagem do usuário atual
+  const styles = useThemeStyle(styleClaro, styleEscuro);
+  const { perfil } = usePerfil();
+  const [conversas, setConversas] = useState([]);
   const [focusedButton, setFocusedButton] = useState('conversas'); // Botão ativo
-  const [themeStyle, setThemeStyle] = useState(styleClaro);
 
-  // Função para listar os IDs dos usuários que iniciaram conversas
-  async function listarDados() {
-    try {
-      const userId = await AsyncStorage.getItem('userId');
-      if (!userId) return;
-      const url = `${API_IP}/pam3etim/apireact/Chat/chat/listar_id.php?id=${userId}`;
-      const response = await fetch(url);
-      const data = await response.json();
-      if (data.success) setDados(data.result);
-    } catch (error) {
-      console.log('Erro ao listar dados: ' + error);
-    }
-  }
+  // Carrega as conversas ao abrir a tela e atualiza a cada 5 s enquanto ela está em foco
+  useFocusEffect(
+    useCallback(() => {
+      let ativo = true;
+      const carregar = () =>
+        getConversas()
+          .then((lista) => ativo && setConversas(lista))
+          .catch((e) => console.log('Erro ao listar conversas:', e.message));
 
-  // Função para enviar os IDs para Conversas_iniciadas.php e obter Nome e Imagem dos usuários
-  async function enviarConversasIniciadas() {
-    try {
-      if (dados.length === 0) return;
-  
-      // Verificar se os dados contêm idPersonal ou idUsuario
-      const ids = dados.map(item => item.idPersonal || item.idUsuario).join(',');
-  
-      const url = `${API_IP}/pam3etim/apireact/Chat/chat/Conversas_iniciadas.php?ids=${ids}`;
-      const response = await fetch(url);
-      const data = await response.json();
-  
-      if (data.success) setUsuariosConversasIniciadas(data.result);
-    } catch (error) {
-      console.log('Erro ao enviar dados: ' + error);
-    }
-  }
-  
+      carregar();
+      const intervalo = setInterval(carregar, INTERVALO_ATUALIZACAO_MS);
+      return () => {
+        ativo = false;
+        clearInterval(intervalo);
+      };
+    }, [])
+  );
 
-  // useEffect para buscar os dados quando o componente monta
-  useEffect(() => {
-    listarDados();
-    buscarImagemPerfil();
-  }, []);
-
-  // useEffect para chamar enviarConversasIniciadas assim que os dados estiverem disponíveis
-  useEffect(() => {
-    if (dados.length > 0) enviarConversasIniciadas();
-  }, [dados]);
-
-  // Polling: Atualiza os dados periodicamente
-  useEffect(() => {
-    const intervalo = setInterval(() => {
-      listarDados();
-      enviarConversasIniciadas();
-    }, 5000); // Atualiza a cada 5 segundos
-    return () => clearInterval(intervalo);
-  }, []);
-
-
-  useEffect(() => {
-    const loadTheme = async () => {
-      const storedTheme = await AsyncStorage.getItem('theme');
-      setThemeStyle(storedTheme === 'escuro' ? styleEscuro : styleClaro);
-    };
-    loadTheme();
-
-    // Adiciona um listener para quando o AsyncStorage for alterado
-    const themeListener = navigation.addListener('focus', () => {
-      loadTheme(); // Recarrega o tema sempre que a tela ganhar foco
+  const abrirConversa = (conversa) =>
+    navigation.navigate('ChatView', {
+      canal: conversa.canal,
+      contato: conversa.contato,
     });
 
-    return themeListener;
-  }, [navigation]);
-
-
-  // Função para renderizar cada item (usuário)
-  const renderUsuario = ({ item }) => (
+  const renderConversa = ({ item }) => (
     <TouchableOpacity
-      onPress={() => navigation.navigate('ChatView', { emoji: "😀" })}
+      onPress={() => abrirConversa(item)}
       style={{ flexDirection: "row", marginTop: 15 }}
     >
       <Image
         style={{ width: 50, height: 50, borderRadius: 25 }}
-        source={{ uri: item.Imagem || "default-image-url" }}
+        source={{ uri: item.contato.imagem }}
       />
       <View style={{ marginLeft: 10 }}>
-        <Text style={themeStyle.NomeContato}>{item.Nome}</Text>
+        <Text style={styles.NomeContato}>{item.contato.nome}</Text>
       </View>
     </TouchableOpacity>
   );
 
-  // Função para mudar o foco dos botões
   const handleButtonPress = (button) => {
     setFocusedButton(button);
   };
 
-
-  async function buscarImagemPerfil() {
-    try {
-      const userId = await AsyncStorage.getItem('userId');
-      if (!userId) return;
-  
-      const url = `${API_IP}/pam3etim/apireact/GetProfile.php`; // Endereço PHP que retorna os dados do usuário
-  
-      // Alterar para enviar como 'application/x-www-form-urlencoded'
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded', // Correto para enviar dados via POST
-        },
-        body: `user_id=${userId}`, // Corpo da requisição com os parâmetros
-      });
-  
-      const data = await response.json();
-  
-      if (data.Imagem) {
-        setImagem(data.Imagem); // Atualiza a imagem do perfil do usuário
-      } else {
-        setImagem('http://192.168.1.73/pam3etim/apireact/img/perfilMurilo.png'); // Imagem padrão
-      }
-    } catch (error) {
-      console.log('Erro ao buscar a imagem do perfil: ' + error);
-    }
-  }
-  
-
-
-
   return (
-    <View style={themeStyle.container}>
-      <View style={themeStyle.Navbar}>
+    <View style={styles.container}>
+      <View style={styles.Navbar}>
         <View>
-          <Text style={themeStyle.textoNav}>Chat</Text>
+          <Text style={styles.textoNav}>Chat</Text>
         </View>
 
         <TouchableOpacity onPress={() => navigation.navigate("Profile")}>
-          <Image style={themeStyle.ProfileImage} source={{ uri: imagem }} />
+          <Image style={styles.ProfileImage} source={{ uri: perfil?.imagem }} />
         </TouchableOpacity>
       </View>
 
-      <View style={themeStyle.conteudo}>
-        <View style={themeStyle.iconesCima}>
-          <Text style={themeStyle.textAtividade}>
+      <View style={styles.conteudo}>
+        <View style={styles.iconesCima}>
+          <Text style={styles.textAtividade}>
             Atividade
           </Text>
         </View>
 
-        <View style={themeStyle.botoesConversas}>
+        <View style={styles.botoesConversas}>
           <TouchableOpacity
-            style={focusedButton === 'conversas' ? themeStyle.conversasFoco : themeStyle.conversasDesfoco}
+            style={focusedButton === 'conversas' ? styles.conversasFoco : styles.conversasDesfoco}
             onPress={() => handleButtonPress('conversas')}
           >
             <Text style={{ alignSelf: "center", color: "#fff", fontWeight: "bold", fontSize: 14 }}>
-              Conversas ({dados.length})
+              Conversas ({conversas.length})
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={focusedButton === 'sistema' ? themeStyle.conversasFoco : themeStyle.conversasDesfoco}
+            style={focusedButton === 'sistema' ? styles.conversasFoco : styles.conversasDesfoco}
             onPress={() => handleButtonPress('sistema')}
           >
             <Text style={{ alignSelf: "center", color: "#fff", fontWeight: "bold", fontSize: 14 }}>
@@ -177,33 +100,33 @@ const Chat = ({ navigation }) => {
 
         {/* Views condicionais para o conteúdo baseado no botão em foco */}
         {focusedButton === 'conversas' && (
-          <View style={themeStyle.CardConversas}>
-            {usuariosConversasIniciadas.length > 0 ? (
+          <View style={styles.CardConversas}>
+            {conversas.length > 0 ? (
               <FlatList
-                data={usuariosConversasIniciadas}
-                keyExtractor={(item) => String(item.CodUsuario)}
-                renderItem={renderUsuario}
+                data={conversas}
+                keyExtractor={(item) => String(item.id)}
+                renderItem={renderConversa}
               />
             ) : (
               <Text style={{ textAlign: 'center', marginTop: 20 }}>
-                Nenhum dado encontrado.
+                Nenhuma conversa iniciada.
               </Text>
             )}
           </View>
         )}
 
         {focusedButton === 'sistema' && (
-          <View style={themeStyle.CardSistema}>
+          <View style={styles.CardSistema}>
             <TouchableOpacity
-              onPress={() => navigation.navigate('ChatView', { emoji: "😀" })}
+              onPress={() => Alert.alert('FitVale', 'Os avisos do sistema aparecerão aqui em breve.')}
               style={{ flexDirection: "row", alignItems: "center" }}
             >
               <Image
-                style={themeStyle.fotoPerfil}
+                style={styles.fotoPerfil}
                 source={fotoSistema}
               />
-              <View style={themeStyle.NomePerfil}>
-                <Text style={themeStyle.textFitVale}>FitVale</Text>
+              <View style={styles.NomePerfil}>
+                <Text style={styles.textFitVale}>FitVale</Text>
               </View>
               <Text style={{ color: "#C0BEBE", marginLeft: 90, fontWeight: "bold" }}>23:19</Text>
             </TouchableOpacity>

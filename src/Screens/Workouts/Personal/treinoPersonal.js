@@ -1,37 +1,29 @@
-import React, { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, Image, TouchableOpacity } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { StyleSheet, Text, View, Image, TouchableOpacity, Alert } from 'react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
-import { API_IP } from "../../../Services/ipConfig"
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { getSolicitacoes } from '../../../Services/fichaService';
+import { errorMessage } from '../../../Services/api';
+import { formatarData } from '../../../utils/format';
 
+/** Tela inicial do instrutor: lista de alunos que pediram ficha de treino. */
 export default function App() {
     const navigation = useNavigation();
     const [solicitacoes, setSolicitacoes] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        const fetchSolicitacoes = async () => {
-            try {
-                const response = await fetch(`${API_IP}/pam3etim/apireact/GetRequests.php`);
-                const data = await response.json();
-                
-                console.log(data); // Verifique o que está retornando da API
-
-                if (data.success) {
-                    // Verifique se a propriedade é 'solicitacoes' ou se tem outro nome
-                    setSolicitacoes(data.solicitacoes); 
-                } else {
-                    console.error(data.message);
-                }
-            } catch (error) {
-                console.error('Erro ao buscar solicitações:', error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchSolicitacoes();
-    }, []);
+    useFocusEffect(
+        useCallback(() => {
+            let ativo = true;
+            getSolicitacoes()
+                .then((lista) => ativo && setSolicitacoes(lista))
+                .catch((error) => Alert.alert('Erro', errorMessage(error, 'Erro ao buscar solicitações.')))
+                .finally(() => ativo && setLoading(false));
+            return () => {
+                ativo = false;
+            };
+        }, [])
+    );
 
     if (loading) {
         return <Text style={styles.loadingText}>Carregando...</Text>; // Loading enquanto os dados são carregados
@@ -47,21 +39,21 @@ export default function App() {
             <View style={{ alignItems: "center" }}>
                 {/* Verificação para garantir que existam solicitações antes de renderizar */}
                 {solicitacoes && solicitacoes.length > 0 ? (
-                    solicitacoes.map((solicitacao, index) => (
+                    solicitacoes.map((solicitacao) => (
                         <TouchableOpacity
-                            key={index}
+                            key={solicitacao.fichaId}
                             style={styles.CardAlunos}
-                            onPress={() => navigation.navigate('WorkoutMontage', { alunoId: solicitacao.CodAluno })} // Navega para a tela de montagem de treino
+                            onPress={() => navigation.navigate('WorkoutMontage', { alunoId: solicitacao.alunoId })} // Navega para a tela de montagem de treino
                         >
                             <View style={{ marginEnd: 25, marginLeft: 25 }}>
-                                <Image source={{ uri: solicitacao.Imagem }} style={styles.ProfileImage} />
+                                <Image source={{ uri: solicitacao.imagem }} style={styles.ProfileImage} />
                             </View>
                             <View>
-                                <Text style={{ fontWeight: "bold", fontSize: 16, color: "#fff" }}>{solicitacao.Nome || 'Nome não disponível'}</Text>
+                                <Text style={{ fontWeight: "bold", fontSize: 16, color: "#fff" }}>{solicitacao.nome || 'Nome não disponível'}</Text>
                                 <Text style={{ fontWeight: "bold", fontSize: 11, color: "#C0BEBE" }}>
-                                    Data de Emissão: {solicitacao.data_emissao ? new Date(solicitacao.data_emissao).toLocaleDateString() : 'Data não disponível'}
+                                    Data de Emissão: {formatarData(solicitacao.dataEmissao) || 'Data não disponível'}
                                 </Text>
-                                <TouchableOpacity onPress={() => navigation.navigate("ResponseTechnicalSheet")}>
+                                <TouchableOpacity onPress={() => navigation.navigate("ResponseTechnicalSheet", { alunoId: solicitacao.alunoId })}>
                                     <Text style={{ fontWeight: "bold", fontSize: 11, color: "#6A11F5" }}>Ver mais</Text>
                                 </TouchableOpacity>
                             </View>

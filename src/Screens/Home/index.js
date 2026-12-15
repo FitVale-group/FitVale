@@ -6,122 +6,82 @@ import {
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { API_IP } from "../../Services/ipConfig";
+import { getInstrutores } from '../../Services/usuarioService';
 
 import styleHero from './styleEscuro';
 import inicialImage from "../../../assets/inicialImage.png";
 
+// Depoimentos e treinos de vitrine (conteúdo fixo da tela inicial)
+const DEPOIMENTOS = [
+  {
+    id: 1,
+    nome: "Marcos P.",
+    texto:
+      "Melhor academia que já frequentei! Os instrutores são muito atenciosos e os treinos são excelentes.",
+    tempo: "2 semanas atrás",
+  },
+  {
+    id: 2,
+    nome: "Fernanda L.",
+    texto:
+      "Em 3 meses já senti uma diferença enorme no meu corpo e na minha disposição. Super recomendo!",
+    tempo: "1 mês atrás",
+  },
+  {
+    id: 3,
+    nome: "Lucas R.",
+    texto:
+      "Ambiente incrível, equipamentos novos e profissionais de primeira. Nota 10!",
+    tempo: "3 semanas atrás",
+  },
+];
+
+const TREINOS = [
+  {
+    id: 1,
+    titulo: "Treino de Força",
+    descricao: "Foco em hipertrofia e ganho de massa muscular",
+    nivel: "Intermediário",
+    tempo: "60 min",
+    kcal: "450 kcal",
+  },
+  {
+    id: 2,
+    titulo: "HIIT Cardio",
+    descricao: "Alta intensidade para queimar gordura rapidamente",
+    nivel: "Avançado",
+    tempo: "30 min",
+    kcal: "380 kcal",
+  },
+  {
+    id: 3,
+    titulo: "Full Body",
+    descricao: "Treino completo para todo o corpo em uma sessão",
+    nivel: "Iniciante",
+    tempo: "50 min",
+    kcal: "400 kcal",
+  },
+  {
+    id: 4,
+    titulo: "Core & Abs",
+    descricao: "Fortalecimento do core e definição abdominal",
+    nivel: "Todos os níveis",
+    tempo: "25 min",
+    kcal: "200 kcal",
+  },
+];
+
 const HomeScreen = ({ navigation }) => {
-  const [nome, setNome] = useState('');
-  const [imagem, setImagem] = useState('');
-  const [instrutores, setInstrutores] = useState([]); // AGORA VEM DO BANCO
-
-
-    // DEPOIMENTOS DOS ALUNOS (IGUAL DA IMAGEM)
-  const depoimentos = [
-    {
-      id: 1,
-      nome: "Marcos P.",
-      texto:
-        "Melhor academia que já frequentei! Os instrutores são muito atenciosos e os treinos são excelentes.",
-      tempo: "2 semanas atrás",
-    },
-    {
-      id: 2,
-      nome: "Fernanda L.",
-      texto:
-        "Em 3 meses já senti uma diferença enorme no meu corpo e na minha disposição. Super recomendo!",
-      tempo: "1 mês atrás",
-    },
-    {
-      id: 3,
-      nome: "Lucas R.",
-      texto:
-        "Ambiente incrível, equipamentos novos e profissionais de primeira. Nota 10!",
-      tempo: "3 semanas atrás",
-    },
-  ];
-  // TREINOS (mantido igual)
-  const treinos = [
-    {
-      id: 1,
-      titulo: "Treino de Força",
-      descricao: "Foco em hipertrofia e ganho de massa muscular",
-      nivel: "Intermediário",
-      tempo: "60 min",
-      kcal: "450 kcal",
-    },
-    {
-      id: 2,
-      titulo: "HIIT Cardio",
-      descricao: "Alta intensidade para queimar gordura rapidamente",
-      nivel: "Avançado",
-      tempo: "30 min",
-      kcal: "380 kcal",
-    },
-    {
-      id: 3,
-      titulo: "Full Body",
-      descricao: "Treino completo para todo o corpo em uma sessão",
-      nivel: "Iniciante",
-      tempo: "50 min",
-      kcal: "400 kcal",
-    },
-    {
-      id: 4,
-      titulo: "Core & Abs",
-      descricao: "Fortalecimento do core e definição abdominal",
-      nivel: "Todos os níveis",
-      tempo: "25 min",
-      kcal: "200 kcal",
-    },
-  ];
+  const [instrutores, setInstrutores] = useState([]);
 
   useEffect(() => {
-    const fetchUserInfo = async () => {
-      try {
-        const userId = await AsyncStorage.getItem('userId');
-
-        if (!userId) return;
-
-        const response = await fetch(
-          `${API_IP}/pam3etim/apireact/GetProfile.php`,
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/x-www-form-urlencoded',
-            },
-            body: `user_id=${encodeURIComponent(userId)}`,
-          }
-        );
-
-        const data = await response.json();
-
-        if (!data.error) {
-          setNome(data.Nome);
-          setImagem(data.Imagem);
-        }
-      } catch (error) {
-        console.error('Erro ao buscar usuário:', error);
-      }
+    let ativo = true;
+    getInstrutores()
+      .then((lista) => ativo && setInstrutores(lista))
+      .catch((error) => console.warn('Erro ao buscar instrutores:', error.message));
+    return () => {
+      ativo = false;
     };
-
-    const fetchInstrutores = async () => {
-      try {
-        const response = await fetch(
-          `${API_IP}/pam3etim/apireact/GetInstrutores.php`
-        );
-
-        const data = await response.json();
-        setInstrutores(data);
-      } catch (error) {
-        console.error('Erro ao buscar instrutores:', error);
-      }
-    };
-
-    fetchUserInfo();
-    fetchInstrutores();
   }, []);
 
   return (
@@ -189,30 +149,35 @@ const HomeScreen = ({ navigation }) => {
 
         <View style={styleHero.cardsContainer}>
           {instrutores.map((item) => (
-            <View key={item.CodAluno} style={styleHero.card}>
+            <TouchableOpacity
+              key={item.id}
+              style={styleHero.card}
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate('Personal')}
+            >
 
               {/* FOTO DO BANCO */}
-              {item.Imagem ? (
+              {item.imagem ? (
                 <Image
-                  source={{ uri: item.Imagem }}
+                  source={{ uri: item.imagem }}
                   style={styleHero.avatarCircle}
                 />
               ) : (
                 <View style={styleHero.avatarCircle}>
                   <Text style={styleHero.avatarText}>
-                    {item.Nome?.substring(0, 2).toUpperCase()}
+                    {item.nome?.substring(0, 2).toUpperCase()}
                   </Text>
                 </View>
               )}
 
               {/* NOME DO BANCO */}
               <Text style={styleHero.nomeInstrutor}>
-                {item.Nome}
+                {item.nome}
               </Text>
 
               {/* EMAIL COMO SUBTITULO (PODE TROCAR DEPOIS) */}
               <Text style={styleHero.especialidade}>
-                {item.Email}
+                {item.email}
               </Text>
 
               {/* RATING FIXO (PODE VIR DO BANCO DEPOIS) */}
@@ -227,7 +192,7 @@ const HomeScreen = ({ navigation }) => {
                 </Text>
               </View>
 
-            </View>
+            </TouchableOpacity>
           ))}
         </View>
       </View>
@@ -245,7 +210,7 @@ const HomeScreen = ({ navigation }) => {
         </Text>
 
         <View style={styleHero.treinosGrid}>
-          {treinos.map((treino) => (
+          {TREINOS.map((treino) => (
             <TouchableOpacity
               key={treino.id}
               style={styleHero.treinoCard}
@@ -290,7 +255,7 @@ const HomeScreen = ({ navigation }) => {
         </Text>
 
         <View style={styleHero.depoimentosContainer}>
-          {depoimentos.map((item) => (
+          {DEPOIMENTOS.map((item) => (
             <View key={item.id} style={styleHero.depoimentoCard}>
               
               {/* ESTRELAS */}

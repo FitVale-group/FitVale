@@ -1,144 +1,92 @@
-import React, { useEffect, useState, useRef } from "react";
-import { StyleSheet, Text, View, Button, SafeAreaView, TextInput, KeyboardAvoidingView, Platform, Image } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { StyleSheet, Text, View, Button, SafeAreaView, TextInput, KeyboardAvoidingView, Platform, Image, ScrollView } from "react-native";
 import { usePubNub } from "pubnub-react";
-import { useNavigation } from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRoute } from '@react-navigation/native';
+import { getSession } from '../Services/session';
 
+const COR_MINHA_MENSAGEM = "#6A11F5";
+const COR_OUTRA_MENSAGEM = "#242529";
+
+/** Converte o que chega do PubNub no formato usado na tela. */
+const toMessage = (entry, timetoken) => ({
+  id: entry.id,
+  author: String(entry.author),
+  content: entry.content,
+  profileImage: entry.profileImage || null,
+  timetoken: String(timetoken),
+});
+
+/** Chat em tempo real. Recebe por parâmetro { canal, contato } (vindos da lista de conversas). */
 export const ChatView = () => {
-  const navigation = any = useNavigation();
+  const { params } = useRoute();
+  const canal = params?.canal;
   const pubnub = usePubNub();
+  const scrollRef = useRef(null);
+
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState([]);
-  const [channelName, setChannelName] = useState(null);
-  const [userName, setUserName] = useState(null);
-  const [loggedUser, setLoggedUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [profileImage, setProfileImage] = useState(null);
-  const [userType, setUserType] = useState(null);
-  
-  const scrollViewRef = useRef();
-
-  const fetchUserChatInfo = async () => {
-    try {
-      const userName = await AsyncStorage.getItem('@userChatName');
-      setUserName(userName);
-    } catch (error) {
-      console.log('Erro ao recuperar o ID do usuário logado:', error);
-    }
-  };
+  const [session, setSession] = useState(null);
 
   useEffect(() => {
-    const loadUserData = async () => {
-      const storedImage = await AsyncStorage.getItem('profileImage');
-      console.log(storedImage);
-      const storedUserType = await AsyncStorage.getItem('userType');
-      if (storedImage) {
-        setProfileImage(storedImage);
-        console.log("imagem após setProfileImage", storedImage);
+    getSession().then(setSession);
+  }, []);
+
+  useEffect(() => {
+    if (!session || !canal) return undefined;
+
+    // "userId" identifica quem está conectado no PubNub (versões antigas usam setUUID)
+    const meuId = String(session.userId);
+    if (typeof pubnub.setUserId === 'function') pubnub.setUserId(meuId);
+    else pubnub.setUUID(meuId);
+
+    const addMessage = (msg) =>
+      setMessages((atuais) => (atuais.some((m) => m.timetoken === msg.timetoken) ? atuais : [...atuais, msg]));
+
+    const listener = {
+      message: (envelope) => {
+        if (envelope.channel === canal) addMessage(toMessage(envelope.message, envelope.timetoken));
+      },
+    };
+
+    pubnub.addListener(listener);
+    pubnub.subscribe({ channels: [canal] });
+
+    pubnub.history({ channel: canal, count: 100 }, (status, response) => {
+      if (status.error) {
+        console.log("Erro ao buscar histórico do chat:", status);
+        return;
       }
-      
-
-      
-      if (storedUserType) setUserType(storedUserType);
-    };
-
-    loadUserData();
-    fetchUserChatInfo();
-  }, []);
-
-  const fetchChannelName = async () => {
-    try {
-      const channel = await AsyncStorage.getItem('@channelName');
-      setChannelName(channel);
-    } catch (error) {
-      console.log('Erro ao recuperar o nome do canal:', error);
-    }
-  };
-
-  const fetchLoggedUser = async () => {
-    try {
-      const userID = await AsyncStorage.getItem('userId');
-      setLoggedUser(userID);
-      console.log('teste', userID)
-    } catch (error) {
-      console.log('Erro ao recuperar o ID do usuário logado:', error);
-    }
-  };
-
-  useEffect(() => {
-    const fetchData = async () => {
-      await Promise.all([fetchLoggedUser(), fetchChannelName()]);
-      setIsLoading(false);
-    };
-    fetchData();
-  }, []);
-  
-  useEffect(() => {
-    if (!isLoading && pubnub) {
-      pubnub.setUUID(loggedUser);
-      const listener = {
-        message: envelope => {
-          setMessages(msgs => [
-            ...msgs,
-            {
-              id: envelope.message.id,
-              author: envelope.message.author,
-              content: envelope.message.content,
-              profileImage: envelope.message.profileImage || null,
-              backgroundColor: envelope.message.backgroundColor || '#242529',
-              posicao: envelope.message.posicao || "flex-start",
-              timetoken: envelope.timetoken
-            }
-          ]);
-        }
-      };
-  
-      pubnub.history({ channel: channelName, count: 100 }, (status, response) => {
-        if (status.error) {
-          console.error("Error fetching history:", status);
-        } else {
-          setMessages(response.messages.map(msg => ({
-            id: msg.entry.id,
-            author: msg.entry.author,
-            content: msg.entry.content,
-            profileImage: msg.entry.profileImage || null,
-            backgroundColor: msg.entry.backgroundColor || '#242529',
-            posicao: msg.entry.posicao || "flex-start",
-            timetoken: msg.timetoken
-          })));
-        }
+      const historico = response.messages.map((m) => toMessage(m.entry, m.timetoken));
+      // junta com mensagens que chegaram enquanto o histórico carregava
+      setMessages((atuais) => {
+        const ids = new Set(historico.map((m) => m.timetoken));
+        return [...historico, ...atuais.filter((m) => !ids.has(m.timetoken))];
       });
-  
-      pubnub.addListener(listener);
-      pubnub.subscribe({ channels: [channelName] });
-  
-      return () => {
-        pubnub.removeListener(listener);
-        pubnub.unsubscribeAll();
-      };
-    }
-  }, [isLoading, channelName, loggedUser]);
-  
+    });
+
+    return () => {
+      pubnub.removeListener(listener);
+      pubnub.unsubscribe({ channels: [canal] });
+    };
+  }, [session, canal, pubnub]);
 
   const handleSubmit = () => {
-    if (!input.trim()) return;
+    const texto = input.trim();
+    if (!texto || !session || !canal) return;
     setInput("");
-  
-    const messageColor = userType === 'aluno' ? "#6A11F5" : "#242529";
-    const tipousuario = userType === 'aluno' ? "flex-end" : "flex-start";
-  
-    const message = {
-      content: input,
-      id: Math.random().toString(16).substr(2),
-      profileImage: profileImage,
-      backgroundColor: messageColor,
-      author: loggedUser,
-      posicao: tipousuario
-    };
-  
-    pubnub.publish({ channel: channelName, message });
+
+    pubnub.publish({
+      channel: canal,
+      message: {
+        id: Math.random().toString(16).slice(2),
+        content: texto,
+        author: String(session.userId),
+        profileImage: session.profileImage,
+      },
+    });
   };
-  
+
+  const meuId = session ? String(session.userId) : null;
 
   return (
     <SafeAreaView style={styles.outerContainer}>
@@ -147,29 +95,37 @@ export const ChatView = () => {
         behavior="height"
         keyboardVerticalOffset={Platform.select({ ios: 78, android: 0 })}
       >
-        <View style={styles.topContainer} ref={scrollViewRef}>
-          {messages.map(message => (
-            <View
-              key={message.timetoken}
-              style={[
-                styles.messageContainer,
-                { backgroundColor: message.backgroundColor },
-                { alignSelf: message.posicao }
-              ]}
-            >
-              <View style={styles.avatar}>
-                {message.profileImage ? (
-                  <Image source={{ uri: message.profileImage }} style={styles.avatarImage} />
-                ) : (
-                  <Text style={styles.avatarImage}>{message.author}</Text>
-                )}
+        <ScrollView
+          style={styles.topContainer}
+          contentContainerStyle={styles.messagesContent}
+          ref={scrollRef}
+          onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
+        >
+          {messages.map(message => {
+            const minha = message.author === meuId;
+            return (
+              <View
+                key={message.timetoken}
+                style={[
+                  styles.messageContainer,
+                  { backgroundColor: minha ? COR_MINHA_MENSAGEM : COR_OUTRA_MENSAGEM },
+                  { alignSelf: minha ? "flex-end" : "flex-start" }
+                ]}
+              >
+                <View style={styles.avatar}>
+                  {message.profileImage ? (
+                    <Image source={{ uri: message.profileImage }} style={styles.avatarImage} />
+                  ) : (
+                    <Text style={styles.avatarImage}>{message.author}</Text>
+                  )}
+                </View>
+                <View style={styles.messageContent}>
+                  <Text style={{ color: "#fff" }}>{message.content}</Text>
+                </View>
               </View>
-              <View style={styles.messageContent}>
-                <Text style={{ color: "#fff" }}>{message.content}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
+            );
+          })}
+        </ScrollView>
         <View style={styles.bottomContainer}>
           <TextInput
             style={styles.textInput}
@@ -178,11 +134,11 @@ export const ChatView = () => {
             onSubmitEditing={handleSubmit}
             returnKeyType="send"
             enablesReturnKeyAutomatically={true}
-            placeholder="Type your message here..."
+            placeholder="Digite sua mensagem..."
             placeholderTextColor={"#696969"}
           />
           <View style={styles.submitButton}>
-            {input !== "" && <Button title="Send" onPress={handleSubmit} />}
+            {input !== "" && <Button title="Enviar" onPress={handleSubmit} />}
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -200,9 +156,12 @@ const styles = StyleSheet.create({
   },
   topContainer: {
     flex: 1,
+    paddingHorizontal: 16
+  },
+  messagesContent: {
+    flexGrow: 1,
     flexDirection: "column",
     justifyContent: "flex-end",
-    paddingHorizontal: 16,
     alignItems: "flex-start"
   },
   messageContainer: {

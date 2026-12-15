@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View, TextInput, TouchableOpacity, Alert, Image } from 'react-native';
+import { Text, View, TextInput, TouchableOpacity, Alert, Image } from 'react-native';
 import chat from "../../../../assets/chat.png";
-import perfil from "../../../../assets/perfilFlavia.png";
-import { API_IP } from "../../../Services/ipConfig"
+import perfilPadrao from "../../../../assets/perfilFlavia.png";
+import styles from './style';
+import usePerfil from '../../../hooks/usePerfil';
+import { enviarFicha } from '../../../Services/fichaService';
+import { errorMessage } from '../../../Services/api';
 
+/** Ficha técnica - parte 2 de 2: junta as respostas das duas telas e envia ao servidor. */
 const TechnicalSheet2 = ({ navigation, route }) => {
   const { formData } = route.params; // Recebe os dados da primeira tela
+  const { perfil } = usePerfil();
+  const fotoPerfil = perfil?.imagem ? { uri: perfil.imagem } : perfilPadrao;
+  const [enviando, setEnviando] = useState(false);
 
   const [additionalData, setAdditionalData] = useState({
     preferencia: '',
@@ -16,42 +23,23 @@ const TechnicalSheet2 = ({ navigation, route }) => {
   });
 
   const handleEnviar = async () => {
-    const { preferencia, restricoes, habitos, nivelCondicionamento, comentarios } = additionalData;
+    if (enviando) return;
 
     // Verificando se todos os campos estão preenchidos
-    if (!preferencia || !restricoes || !habitos || !nivelCondicionamento || !comentarios) {
+    if (!Object.values(additionalData).every((campo) => campo.trim())) {
       Alert.alert('Erro', 'Por favor, preencha todos os campos.');
       return;
     }
 
-    const combinedData = {
-      ...formData, // Inclui os dados da primeira parte
-      preferencia,
-      restricoes,
-      habitos,
-      nivelCondicionamento,
-      comentarios
-    };
-
+    setEnviando(true);
     try {
-      const response = await fetch(`${API_IP}/pam3etim/apireact/FormularioParte2.php`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(combinedData)
-      });
-
-      const result = await response.json();
-
-      if (result.success) {
-        navigation.navigate('waitingScreen');
-      } else {
-        Alert.alert('Erro', result.message || 'Ocorreu um erro inesperado.');
-      }
+      // O servidor sabe quem é o aluno pelo login (token), não precisa mandar o id
+      await enviarFicha({ ...formData, ...additionalData });
+      navigation.navigate('waitingScreen');
     } catch (error) {
-      console.error('Erro:', error);
-      Alert.alert('Erro', 'Não foi possível enviar os dados. Tente novamente mais tarde.');
+      Alert.alert('Erro', errorMessage(error, 'Não foi possível enviar os dados. Tente novamente mais tarde.'));
+    } finally {
+      setEnviando(false);
     }
   };
 
@@ -60,7 +48,7 @@ const TechnicalSheet2 = ({ navigation, route }) => {
       <View style={styles.Navbar}>
         <Text style={styles.textoNav}>Ficha Técnica</Text>
         <Image style={styles.chat} source={chat} />
-        <Image style={styles.perfil} source={perfil} />
+        <Image style={styles.perfil} source={fotoPerfil} />
       </View>
 
       <View style={styles.conteudo}>
@@ -106,83 +94,12 @@ const TechnicalSheet2 = ({ navigation, route }) => {
           underlineColorAndroid="transparent"
         />
 
-        <TouchableOpacity onPress={handleEnviar} style={styles.botao}>
-          <Text style={styles.textoBotao}>Enviar</Text>
+        <TouchableOpacity onPress={handleEnviar} style={styles.botao} disabled={enviando}>
+          <Text style={styles.textoBotao}>{enviando ? 'Enviando...' : 'Enviar'}</Text>
         </TouchableOpacity>
       </View>
     </View>
   );
 };
-
-const styles = StyleSheet.create({
- container: {
-    flex: 1,
-    backgroundColor: '#18191E',
-  },
-  Navbar: {
-    width: 393,
-    height: 107,
-    backgroundColor: "#6A11F5",
-    justifyContent: "center",
-    padding: 25
-  },
-  conteudo: {
-    backgroundColor: "#c",
-    height: 935,
-    marginTop: 50,
-    padding: 25,
-  },
-  textoTitulo: {
-    fontWeight: "bold",
-    fontSize: 16,
-    color: "#fff"
-  },
-  textoPerguntas: {
-    fontWeight: "bold",
-    fontSize: 16,
-    color: "#C0BEBE",
-    marginTop: 11
-  },
-  input: {
-    fontSize: 16,
-    borderBottomWidth: 1,
-    borderColor: '#fff',
-    color: "#fff",
-    fontWeight: "bold"
-  },
-  botao: {
-    width: 237,
-    height: 35,
-    borderRadius: 50,
-    backgroundColor: "#6a11f5",
-    alignSelf: "center",
-    marginTop: 30,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  textoBotao: {
-    fontWeight: "bold",
-    fontSize: 16,
-    color: "#fff"
-  },
-  textoNav: {
-    fontWeight: "bold",
-    fontSize: 16,
-    color: "#fff",
-    top: 54
-  },
-  chat: {
-    width: 40,
-    height: 40,
-    left: 225,
-    top: 20
-  },
-  perfil: {
-    width: 53,
-    height: 53,
-    left: 285,
-    top: -25
-  }  
-});
 
 export default TechnicalSheet2;

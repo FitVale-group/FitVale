@@ -1,7 +1,7 @@
-import React,{useState, useEffect} from 'react';
+import React from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 
-const PagamentosScreen = ({ navigation }) => {
+const TelaEspera = ({ navigation }) => {
   return (
     <View style={styles.container}>
       <Text style={{color: "#fff", fontWeight: "bold", fontSize: 24}}>Seus dados foram enviados com êxito, aguarde a resposta de seu instrutor</Text>
@@ -22,4 +22,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default PagamentosScreen;
+export default TelaEspera;
