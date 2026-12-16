@@ -1,97 +1,48 @@
-# 💻 FitVale - Refatoração do TCC
+# FitVale (app mobile)
 
-Este repositório contém a versão refatorada do meu Trabalho de Conclusão de Curso (TCC), com melhorias no design, organização do código e estrutura geral do sistema.
+App React Native / Expo para academias. Três tipos de usuário, cada um com as suas abas:
 
-O projeto consiste em uma aplicação mobile integrada com API e banco de dados, desenvolvida com foco em boas práticas de desenvolvimento, usabilidade e organização arquitetural.
+| Tipo | Abas | O que faz |
+|---|---|---|
+| Aluno | Início, Treinos, Chat, Mensalidade, Perfil | monta o próprio treino, pede treino a um instrutor, usa treinos prontos, conversa, vê a mensalidade |
+| Instrutor | Início, Treinos, Chat, Perfil | assume pedidos de treino, monta e edita treinos de qualquer aluno, conversa |
+| Admin | Painel, Pagamentos, Chat, Feedbacks, Perfil | confirma mensalidades, responde o chat "FitVale", envia avisos, modera feedbacks |
 
----
+## Configuração do servidor (um único arquivo)
 
-## 🎓 Sobre o Projeto (TCC)
+Edite apenas **`src/Services/apiConfig.js`**:
 
-Este projeto foi desenvolvido como parte do meu Trabalho de Conclusão de Curso, sendo posteriormente refatorado para:
-- Melhorar a estrutura do código
-- Aprimorar o design da interface (UI/UX)
-- Organizar melhor as funcionalidades do sistema
-- Tornar o projeto mais escalável e profissional
+- Servidor no Render: `MODO = 'nuvem'` e cole o link em `URL_NUVEM`.
+- Servidor no seu PC: `MODO = 'local'` e coloque o IP do PC em `IP_LOCAL` (celular e PC na mesma rede Wi-Fi).
 
-A refatoração incluiu ajustes no front-end, integração com API e organização do banco de dados.
+## Rodando
 
----
+```
+npm install
+npx expo start
+```
 
-## 🚀 Funcionalidades Principais
+Esta versão adicionou `@expo/vector-icons` e `expo-font` ao `package.json` (os ícones das abas agora vêm da biblioteca do Expo e aparecem em qualquer aparelho). Rode `npm install` de novo. Se aparecer aviso de versão, `npx expo install --check` ajusta.
 
-- Tela inicial (Home) com design moderno
-- Listagem dinâmica de instrutores (via API)
-- Melhor comunicação com instrutores (via Chat)
-- Funcionalidade que permite aos usuários montar treinos personalizados de forma autônoma.
-- Funcionalidade que permite aos usuários solicitar ficha de treino ao instrutor
-- Módulo de gestão de pagamentos que permite visualizar, controlar e acompanhar pagamentos realizados e futuros.
+## Para testar
 
----
+Senha de todos: `1234`.
 
-## 🛠️ Tecnologias Utilizadas
+- **Aluno:** `vg` (já tem treino de instrutor e conversa) ou `af` (tem um pedido de treino aberto).
+- **Instrutor:** `kr` ou `ml`. Em Treinos > Pedidos, assuma o pedido de `af` e monte o treino.
+- **Admin:** `admin`. Em Pagamentos, busque `FV0009` (o usuário `gp`, vencido) e confirme: o login dela passa a funcionar.
+- `gp` e `ak` estão com mensalidade vencida e não conseguem entrar até o admin confirmar.
 
-### 📱 Front-end (Mobile)
-- React Native
-- JavaScript
-- AsyncStorage
-- Componentização
+## Estrutura de `src`
 
-### 🌐 Back-end
-- PHP (API REST)
-- Integração com requisições HTTP (fetch)
+- `theme/`: cores do tema escuro (padrão) e claro, e o `ThemeContext`
+- `components/`: peças visuais reaproveitadas (botão, cartão, cabeçalho, ícone, miniatura de exercício...)
+- `Services/`: `apiConfig` (endereço do servidor), `api` (fetch com token) e um serviço por área
+- `Screens/`: `Home`, `Login`, `Chat/`, `Treinos/`, `Instrutor/`, `Pagamentos/`, `Admin/`, `Perfil/`
+- `Routes/`: navegação (pilha + abas por tipo de usuário)
+- `hooks/`, `utils/`: carregamento de dados, sessão, formatação de datas, envio de fotos
 
-### 🗄️ Banco de Dados
-- MySQL (Script SQL disponível na raiz do projeto)
+## Observações
 
----
-
-## 🔄 Refatoração Realizada
-
-Esta versão do projeto passou por uma refatoração completa, incluindo:
-- Reorganização das telas
-- Padronização do código
-- Melhoria na UI/UX
-- Otimização da comunicação com a API
-- Melhor separação de responsabilidades (components, services, screens)
-- Adição de comentários e estrutura mais limpa
-
----
-
-## ⚠️ Como executar o projeto
-
-1. Clonar o repositório
-   ``` bash
-    git clone https://github.com/vgmandira7/FitVale.git
-   ```
-2. Entrar na pasta do projeto.
-   ``` bash
-    cd appFitVale
-   ```
-3. Instalar dependências.
-   ``` bash
-    npm install
-   ```
-4. Importar o arquivo .sql encontrado na raiz desse projeto no MySQL
-   
-5. Ajustar o IP da API no arquivo
-   ``` bash
-   Services/ipConfig.js
-   ```
-6. Ter o XAMPP instalado e manter os serviços Apache e MySQL devidamente iniciados para o funcionamento do servidor e do banco de dados.
-   ``` bash
-    https://www.apachefriends.org/pt_br/download.html
-   ```
-7. Localize o arquivo .zip chamado pam3etim na raiz do projeto, mova-o para a pasta
-   ```bash
-   xampp/htdocs
-   ```
-    e, em seguida, extraia o conteúdo dentro desse diretório.
-
-8. Executar o projeto.
-    ``` bash
-    npm start
-   ```
-
-
-
+- O chat agora é guardado no servidor (histórico completo) e a tela busca mensagens novas a cada 3 segundos. O PubNub não é mais usado.
+- `axios`, `pubnub`, `pubnub-react`, `react-native-paper`, `react-native-emoji-selector` e `react-native-vector-icons` não são mais usados pelo código. Estão no `package.json` só para não mexer no `package-lock.json`; pode removê-los com `npm uninstall`.
