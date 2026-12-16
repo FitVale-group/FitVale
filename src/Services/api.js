@@ -81,6 +81,7 @@ async function request(method, path, { body, query, auth = true } = {}) {
 export const api = {
   get: (path, query) => request('GET', path, { query }),
   post: (path, body, options = {}) => request('POST', path, { body, ...options }),
+  delete: (path) => request('DELETE', path),
 };
 
 /** Mensagem amigável para exibir em Alert a partir de qualquer erro. */
