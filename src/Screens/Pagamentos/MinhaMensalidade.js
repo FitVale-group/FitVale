@@ -21,6 +21,7 @@ export default function MinhaMensalidade() {
     statusTitulo: { color: t.text, fontSize: 22, fontWeight: 'bold', marginTop: 12 },
     statusSub: { color: t.muted, fontSize: 14, marginTop: 6, textAlign: 'center', lineHeight: 20 },
     codigoBox: { alignItems: 'center', backgroundColor: t.primarySoft, borderRadius: 16, paddingVertical: 16, marginTop: 14 },
+    codigoRotulo: { color: t.muted, fontSize: 11, fontWeight: '700', letterSpacing: 2, marginBottom: 6 },
     codigo: { color: t.accent, fontSize: 32, fontWeight: 'bold', letterSpacing: 4 },
     codigoSub: { color: t.muted, fontSize: 13, marginTop: 6, textAlign: 'center', paddingHorizontal: 16, lineHeight: 18 },
     linha: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
@@ -56,13 +57,14 @@ export default function MinhaMensalidade() {
                 {dados.status === 'pago' && dias !== null
                   ? dias > 0 ? `Próximo vencimento em ${dias} dia${dias === 1 ? '' : 's'} (${formatarData(dados.proximoVencimento)}).` : `Vence hoje (${formatarData(dados.proximoVencimento)}).`
                   : dados.status === 'pendente'
-                  ? 'Passou do prazo da mensalidade. Procure a recepção para regularizar antes que o acesso seja bloqueado.'
-                  : 'Procure a recepção da academia para regularizar e liberar o acesso.'}
+                  ? 'Passou do prazo da mensalidade. Informe o código abaixo na recepção para regularizar antes que o acesso seja limitado.'
+                  : 'Seus treinos e o chat ficam bloqueados até a recepção confirmar o pagamento. Informe o código abaixo na recepção.'}
               </Text>
             </View>
             <View style={s.codigoBox}>
-              <Text style={s.codigo}>{dados.codigo}</Text>
-              <Text style={s.codigoSub}>Seu código. Informe na recepção ao pagar: a administração dá o “ok” e a mensalidade aparece aqui como paga.</Text>
+              <Text style={s.codigoRotulo}>SEU CÓDIGO DE HOJE</Text>
+              <Text style={s.codigo}>{`${dados.codigo.slice(0, 3)} ${dados.codigo.slice(3)}`}</Text>
+              <Text style={s.codigoSub}>Informe este código na recepção ao pagar: a administração dá o “ok” e a mensalidade aparece aqui como paga. O código muda todo dia (este vale até hoje, {formatarData(dados.codigoData)}) e só aparece no seu aplicativo.</Text>
             </View>
           </Card>
 

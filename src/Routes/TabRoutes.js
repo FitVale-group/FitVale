@@ -6,8 +6,9 @@ import { Loading, Screen } from '../components/ui';
 import { useTheme } from '../theme/ThemeContext';
 import useSessao from '../hooks/useSessao';
 import { getNaoLidas } from '../Services/chatService';
+import { getStatusPagamento } from '../Services/pagamentoService';
 
-import Home from '../Screens/Home';
+import Home from '../Screens/Inicio';
 import MeusTreinos from '../Screens/Treinos/MeusTreinos';
 import PainelInstrutor from '../Screens/Instrutor/Painel';
 import Conversas from '../Screens/Chat/Conversas';
@@ -62,20 +63,51 @@ function useNaoLidas() {
   return [total, atualizar];
 }
 
+/**
+ * Aluno com mensalidade vencida só vê Mensalidade (com o código do dia) e Perfil, até a recepção confirmar.
+ * Consulta o servidor ao abrir, a cada 15 segundos e ao trocar de aba. Devolve null enquanto não sabe.
+ */
+function useVencido(ehAluno) {
+  const [vencido, setVencido] = useState(ehAluno ? null : false);
+  const ativo = useRef(true);
+  const atualizar = useCallback(() => {
+    if (!ehAluno) return;
+    getStatusPagamento()
+      .then((r) => ativo.current && setVencido(r.status === 'vencido'))
+      .catch(() => ativo.current && setVencido((v) => (v === null ? false : v)));
+  }, [ehAluno]);
+  useEffect(() => {
+    ativo.current = true;
+    atualizar();
+    const timer = setInterval(atualizar, 15000);
+    return () => {
+      ativo.current = false;
+      clearInterval(timer);
+    };
+  }, [atualizar]);
+  return [vencido, atualizar];
+}
+
 /** Barra de abas do app. Cada tipo de usuário (aluno, instrutor, admin) vê as suas abas. */
 export default function TabRoutes() {
   const { theme } = useTheme();
   const sessao = useSessao();
   const insets = useSafeAreaInsets();
   const [naoLidas, atualizarNaoLidas] = useNaoLidas();
+  const [vencido, atualizarVencido] = useVencido(sessao?.userType === 'aluno');
 
-  if (!sessao) {
+  if (!sessao || vencido === null) {
     return <Screen><Loading /></Screen>;
   }
-  const abas = ABAS[sessao.userType] || ABAS.aluno;
+  let abas = ABAS[sessao.userType] || ABAS.aluno;
+  if (vencido) {
+    abas = abas.filter(([nome]) => nome === 'Pagamentos' || nome === 'Perfil');
+  }
 
   return (
     <Tab.Navigator
+      key={vencido ? 'vencido' : 'normal'}
+      initialRouteName={vencido ? 'Pagamentos' : undefined}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.accent,
@@ -90,7 +122,7 @@ export default function TabRoutes() {
         },
         tabBarBadgeStyle: { backgroundColor: theme.primary, color: '#fff', fontSize: 11 },
       }}
-      screenListeners={{ state: atualizarNaoLidas }}
+      screenListeners={{ state: () => { atualizarNaoLidas(); atualizarVencido(); } }}
     >
       {abas.map(([nome, componente, rotulo, ativo, inativo]) => (
         <Tab.Screen

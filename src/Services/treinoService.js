@@ -4,6 +4,7 @@ import { anexarFoto } from '../utils/upload';
 export const getTreinos = () => api.get('/api/treinos');
 export const getTreino = (id) => api.get(`/api/treinos/${id}`);
 export const getExercicios = () => api.get('/api/exercicios');
+export const getExercicio = (id) => api.get(`/api/exercicios/${id}`);
 export const excluirTreino = (id) => api.delete(`/api/treinos/${id}`);
 
 /** Treinos pré-montados da academia. */

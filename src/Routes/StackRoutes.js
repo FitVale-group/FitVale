@@ -4,7 +4,8 @@ import { Loading, Screen } from '../components/ui';
 import { getToken } from '../Services/session';
 
 import MyTabs from './TabRoutes';
-import Login from '../Screens/Login';
+import Login from '../Screens/Entrar';
+import ExercicioDetalhe from '../Screens/Treinos/ExercicioDetalhe';
 import Conversa from '../Screens/Chat/Conversa';
 import NovaConversa from '../Screens/Chat/NovaConversa';
 import TreinoDetalhe from '../Screens/Treinos/TreinoDetalhe';
@@ -35,6 +36,7 @@ const TELAS = [
   ['TreinoDetalhe', TreinoDetalhe],
   ['TreinoEditor', TreinoEditor],
   ['EscolherExercicio', EscolherExercicio],
+  ['ExercicioDetalhe', ExercicioDetalhe],
   ['Modelos', Modelos],
   ['ModeloDetalhe', ModeloDetalhe],
   ['FichaForm', FichaForm],

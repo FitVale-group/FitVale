@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Image, Modal, RefreshControl, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { Badge, Button, Card, ErroTela, Header, Loading, Screen } from '../../components/ui';
+import { Badge, Button, Card, ErroTela, Header, Loading, Screen, Segmented } from '../../components/ui';
 import ExerciseThumb from '../../components/ExerciseThumb';
 import Icon from '../../components/Icon';
 import { useEstilos } from '../../theme/ThemeContext';
@@ -10,6 +10,41 @@ import { excluirTreino, getTreino, salvarTreino } from '../../Services/treinoSer
 import { abrirConversa } from '../../Services/chatService';
 import { errorMessage } from '../../Services/api';
 import { formatarData, textoSeries } from '../../utils/format';
+
+const NIVEIS = ['iniciante', 'intermediario', 'avancado'];
+const ROTULO_NIVEL = { iniciante: 'Iniciante', intermediario: 'Intermediário', avancado: 'Avançado' };
+
+/** Números do treino (séries, tempo, nível) e um guia de como executar, para novatos e para quem já treina. */
+function ResumoETreino({ treino, s, perfil, setPerfil }) {
+  const series = treino.exercicios.reduce((t, e) => t + e.series, 0);
+  const segundos = treino.exercicios.reduce((t, e) => t + e.series * ((e.unidade === 'reps' ? 40 : e.unidade === 'seg' ? e.repeticoes : e.repeticoes * 60) + e.descansoSeg), 0);
+  const minutos = Math.max(5, Math.round(segundos / 300) * 5);
+  const nivel = treino.exercicios.reduce((m, e) => Math.max(m, NIVEIS.indexOf(e.nivel)), 0);
+  return (
+    <>
+      <View style={s.resumo}>
+        <View style={s.resumoItem}><Text style={s.resumoNum}>{series}</Text><Text style={s.resumoRot}>séries</Text></View>
+        <View style={s.resumoItem}><Text style={s.resumoNum}>~{minutos} min</Text><Text style={s.resumoRot}>duração</Text></View>
+        <View style={s.resumoItem}><Text style={s.resumoNum}>{ROTULO_NIVEL[NIVEIS[nivel]]}</Text><Text style={s.resumoRot}>nível</Text></View>
+      </View>
+      <Text style={s.titulo}>Guia do treino</Text>
+      <View style={{ marginHorizontal: -20 }}>
+        <Segmented
+          opcoes={[{ valor: 'iniciante', titulo: 'Estou começando' }, { valor: 'experiente', titulo: 'Já treino' }]}
+          valor={perfil}
+          onChange={setPerfil}
+        />
+      </View>
+      <Card>
+        <Text style={s.guiaTxt}>
+          {perfil === 'iniciante'
+            ? '1. Aqueça de 5 a 10 minutos (esteira leve ou bicicleta).\n2. Comece com carga leve: você deve terminar cada série sentindo que conseguiria fazer mais 2 repetições.\n3. Respeite o descanso indicado em cada exercício.\n4. Toque em um exercício para ver a foto, o passo a passo e o vídeo.\n5. Em caso de dúvida, chame um instrutor.'
+            : '1. Aqueça com séries leves do primeiro exercício.\n2. Controle a cadência: cerca de 2 segundos na descida e subida firme.\n3. Quando fechar todas as séries com boa técnica, aumente a carga em pequenos passos.\n4. Confira em cada exercício a dica de progressão (pausas, unilateral, mais carga).\n5. Precisa de mais intensidade? Peça um novo treino a um instrutor.'}
+        </Text>
+      </Card>
+    </>
+  );
+}
 
 /** Um treino: exercícios com foto, séries, carga e descanso. Aluno e instrutor veem as ações permitidas. */
 export default function TreinoDetalhe({ route, navigation }) {
@@ -27,7 +62,12 @@ export default function TreinoDetalhe({ route, navigation }) {
     chips: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },
     chip: { backgroundColor: t.primarySoft, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4, marginRight: 6, marginBottom: 4 },
     chipTxt: { color: t.accent, fontSize: 12, fontWeight: '700' },
-    como: { color: t.textSoft, fontSize: 13, lineHeight: 19, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: t.border },
+    como: { color: t.muted, fontSize: 12, marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: t.border },
+    resumo: { flexDirection: 'row', marginTop: 16 },
+    resumoItem: { flex: 1, alignItems: 'center', backgroundColor: t.card, borderWidth: 1, borderColor: t.border, borderRadius: 14, paddingVertical: 12, marginHorizontal: 4 },
+    resumoNum: { color: t.text, fontSize: 18, fontWeight: 'bold' },
+    resumoRot: { color: t.muted, fontSize: 11, marginTop: 2 },
+    guiaTxt: { color: t.textSoft, fontSize: 14, lineHeight: 21 },
     acoes: { marginTop: 24 },
     modalFundo: { flex: 1, backgroundColor: t.overlay, justifyContent: 'center', padding: 24 },
     modal: { backgroundColor: t.surface, borderRadius: 20, padding: 20, borderWidth: 1, borderColor: t.border },
@@ -37,7 +77,7 @@ export default function TreinoDetalhe({ route, navigation }) {
   }));
   const sessao = useSessao();
   const { dados: treino, erro, carregando, atualizando, recarregar } = useCarregar(() => getTreino(id));
-  const [aberto, setAberto] = useState(null);
+  const [perfil, setPerfil] = useState('iniciante');
   const [renomeando, setRenomeando] = useState(false);
   const [novoNome, setNovoNome] = useState('');
   const [salvando, setSalvando] = useState(false);
@@ -114,9 +154,11 @@ export default function TreinoDetalhe({ route, navigation }) {
           ) : null}
           {treino.observacoes ? <Text style={s.obs}>{treino.observacoes}</Text> : null}
 
+          <ResumoETreino treino={treino} s={s} perfil={perfil} setPerfil={setPerfil} />
+
           <Text style={s.titulo}>Exercícios</Text>
           {treino.exercicios.map((e, i) => (
-            <Card key={e.id} onPress={() => setAberto(aberto === e.id ? null : e.id)} style={{ marginBottom: 10 }}>
+            <Card key={e.id} onPress={() => navigation.navigate('ExercicioDetalhe', { id: e.codExercicio })} style={{ marginBottom: 10 }}>
               <View style={s.linha}>
                 <ExerciseThumb imagemUrl={e.imagemUrl} grupo={e.grupoMuscular} tamanho={60} />
                 <View style={{ flex: 1, marginLeft: 14 }}>
@@ -128,9 +170,9 @@ export default function TreinoDetalhe({ route, navigation }) {
                     {e.descansoSeg > 0 ? <View style={s.chip}><Text style={s.chipTxt}>{e.descansoSeg}s descanso</Text></View> : null}
                   </View>
                 </View>
-                <Icon name={aberto === e.id ? 'chevron-up' : 'chevron-down'} size={18} color={theme.muted} />
+                <Icon name="chevron-forward" size={18} color={theme.muted} />
               </View>
-              {aberto === e.id && e.descricao ? <Text style={s.como}>{e.descricao}</Text> : null}
+              <Text style={s.como}>Toque para ver foto, passo a passo e vídeo</Text>
             </Card>
           ))}
 

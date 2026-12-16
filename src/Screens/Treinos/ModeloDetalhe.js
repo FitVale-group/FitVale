@@ -81,7 +81,7 @@ export default function ModeloDetalhe({ route, navigation }) {
 
           <Text style={[s.diaTitulo, { marginTop: 14 }]}>{atual.nome}</Text>
           {atual.exercicios.map((e, i) => (
-            <Card key={`${e.codExercicio}-${i}`} style={{ marginBottom: 10 }}>
+            <Card key={`${e.codExercicio}-${i}`} style={{ marginBottom: 10 }} onPress={() => navigation.navigate('ExercicioDetalhe', { id: e.codExercicio })}>
               <View style={s.linha}>
                 <ExerciseThumb imagemUrl={e.imagemUrl} grupo={e.grupoMuscular} tamanho={56} />
                 <View style={{ flex: 1, marginLeft: 14 }}>
@@ -90,6 +90,7 @@ export default function ModeloDetalhe({ route, navigation }) {
                 </View>
                 <Text style={s.serie}>{textoSeries(e.series, e.repeticoes, e.unidade)}</Text>
               </View>
+              <Text style={[s.sub, { marginTop: 8 }]}>Toque para ver como fazer</Text>
             </Card>
           ))}
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, View } from 'react-native';
 import Icon from './Icon';
 
@@ -21,8 +21,16 @@ export const corDoGrupo = (grupo) => (GRUPOS[grupo] || { cor: '#7c3aed' }).cor;
 /** Miniatura do exercício: a foto, se existir; senão um ícone colorido do grupo muscular. */
 export default function ExerciseThumb({ imagemUrl, grupo, tamanho = 56, raio = 14 }) {
   const g = GRUPOS[grupo] || { icone: 'barbell', cor: '#7c3aed' };
-  if (imagemUrl) {
-    return <Image source={{ uri: imagemUrl }} style={{ width: tamanho, height: tamanho, borderRadius: raio, backgroundColor: '#fff' }} resizeMode="cover" />;
+  const [falhou, setFalhou] = useState(false);
+  if (imagemUrl && !falhou) {
+    return (
+      <Image
+        source={{ uri: imagemUrl }}
+        onError={() => setFalhou(true)}
+        style={{ width: tamanho, height: tamanho, borderRadius: raio, backgroundColor: '#fff' }}
+        resizeMode="cover"
+      />
+    );
   }
   return (
     <View

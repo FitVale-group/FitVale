@@ -11,5 +11,7 @@ export const getAlunosAdmin = ({ status, busca } = {}) => {
   if (busca) query.busca = busca;
   return api.get('/api/admin/alunos', query);
 };
-/** Dá o "ok" na mensalidade. Informe `alunoId` ou o `codigo` (ex.: FV0001). */
-export const confirmarPagamento = (dados) => api.post('/api/admin/pagamentos', dados);
+/** Mostra de quem é o código que o aluno informou (sem confirmar ainda). */
+export const consultarCodigo = (codigo) => api.post('/api/admin/pagamentos/consultar', { codigo });
+/** Dá o "ok" na mensalidade do aluno dono do código (o código do dia, que só aparece no app do aluno). */
+export const confirmarPagamento = (codigo) => api.post('/api/admin/pagamentos', { codigo });

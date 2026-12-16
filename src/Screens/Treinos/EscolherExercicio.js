@@ -81,6 +81,9 @@ export default function EscolherExercicio({ route, navigation }) {
                     <Text style={s.sub}>{item.grupoMuscular}{item.equipamento ? ` · ${item.equipamento}` : ''}{repetido ? ' · já está no treino' : ''}</Text>
                     {item.descricao ? <Text style={s.desc} numberOfLines={2}>{item.descricao}</Text> : null}
                   </View>
+                  <TouchableOpacity onPress={() => navigation.navigate('ExercicioDetalhe', { id: item.id })} hitSlop={{ top: 10, bottom: 10, left: 10, right: 6 }} style={{ marginRight: 12 }} accessibilityLabel="Ver como fazer">
+                    <Icon name="information-circle-outline" size={24} color={theme.accent} />
+                  </TouchableOpacity>
                   <View style={[s.marca, marcado && s.marcaOn]}>
                     {marcado ? <Icon name="checkmark" size={16} color="#fff" /> : null}
                   </View>

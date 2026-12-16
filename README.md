@@ -30,15 +30,15 @@ Senha de todos: `1234`.
 
 - **Aluno:** `vg` (já tem treino de instrutor e conversa) ou `af` (tem um pedido de treino aberto).
 - **Instrutor:** `kr` ou `ml`. Em Treinos > Pedidos, assuma o pedido de `af` e monte o treino.
-- **Admin:** `admin`. Em Pagamentos, busque `FV0009` (o usuário `gp`, vencido) e confirme: o login dela passa a funcionar.
-- `gp` e `ak` estão com mensalidade vencida e não conseguem entrar até o admin confirmar.
+- **Admin:** `admin`. Em Pagamentos, digite o código de 6 números que o aluno vê na aba Mensalidade (entre como `gp` em outro aparelho, ou em outra sessão, para ver o código) e confirme.
+- `gp` e `ak` estão com mensalidade vencida: entram, mas só veem a aba Mensalidade (com o código do dia) até o admin confirmar.
 
 ## Estrutura de `src`
 
 - `theme/`: cores do tema escuro (padrão) e claro, e o `ThemeContext`
 - `components/`: peças visuais reaproveitadas (botão, cartão, cabeçalho, ícone, miniatura de exercício...)
 - `Services/`: `apiConfig` (endereço do servidor), `api` (fetch com token) e um serviço por área
-- `Screens/`: `Home`, `Login`, `Chat/`, `Treinos/`, `Instrutor/`, `Pagamentos/`, `Admin/`, `Perfil/`
+- `Screens/`: `Inicio`, `Entrar` (login), `Chat/`, `Treinos/`, `Instrutor/`, `Pagamentos/`, `Admin/`, `Perfil/`
 - `Routes/`: navegação (pilha + abas por tipo de usuário)
 - `hooks/`, `utils/`: carregamento de dados, sessão, formatação de datas, envio de fotos
 

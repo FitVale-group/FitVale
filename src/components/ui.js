@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Image,
   KeyboardAvoidingView,
-  Platform,
   Text,
   TextInput,
   TouchableOpacity,
@@ -30,7 +29,9 @@ export function Screen({ children, semTopo = false, style }) {
 /** Tela com campos de texto: o teclado não cobre o conteúdo. */
 export function TelaComTeclado({ children }) {
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    // 'padding' nos dois sistemas: no Android atual (tela de ponta a ponta) o teclado
+    // cobriria o campo de digitar se este comportamento fosse desligado.
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       {children}
     </KeyboardAvoidingView>
   );
