@@ -7,17 +7,13 @@ export default function usePerfil() {
   const [perfil, setPerfil] = useState(null);
   const [erro, setErro] = useState(null);
 
-  useFocusEffect(
-    useCallback(() => {
-      let ativo = true;
-      getPerfil()
-        .then((p) => ativo && (setPerfil(p), setErro(null)))
-        .catch((e) => ativo && setErro(e));
-      return () => {
-        ativo = false;
-      };
-    }, [])
-  );
+  const recarregar = useCallback(() => {
+    getPerfil()
+      .then((p) => (setPerfil(p), setErro(null)))
+      .catch(setErro);
+  }, []);
 
-  return { perfil, erro };
+  useFocusEffect(recarregar);
+
+  return { perfil, erro, recarregar };
 }

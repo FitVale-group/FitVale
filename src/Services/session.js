@@ -48,8 +48,8 @@ export async function clearSession() {
 }
 
 export async function getTheme() {
-  // Padrão do app: tema claro
-  return (await AsyncStorage.getItem(KEYS.theme)) || 'claro';
+  // Padrão do app: tema escuro
+  return (await AsyncStorage.getItem(KEYS.theme)) || 'escuro';
 }
 
 export async function setTheme(theme) {

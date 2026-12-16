@@ -1,30 +1,33 @@
-import React, { useMemo } from 'react';
 import 'react-native-gesture-handler';
+import React from 'react';
 import { LogBox } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
-import { Provider as PaperProvider } from 'react-native-paper';
-import PubNub from 'pubnub';
-import { PubNubProvider } from 'pubnub-react';
+import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import StackRoutes from './src/Routes/StackRoutes';
 import { navigationRef } from './src/Routes/navigationRef';
-import { PUBNUB_KEYS } from './src/Services/apiConfig';
+import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 
 // Esconde os avisos amarelos na tela
 LogBox.ignoreAllLogs(true);
 
-function App() {
-  // O userId real do chat é definido ao abrir uma conversa (ver Views/Chat.js)
-  const pubnub = useMemo(() => new PubNub({ ...PUBNUB_KEYS, userId: 'fitvale-app' }), []);
-
+function Raiz() {
+  const { theme } = useTheme();
+  // O fundo do navegador acompanha o tema (evita um "piscar" branco nas transições)
+  const base = theme.mode === 'escuro' ? DarkTheme : DefaultTheme;
+  const navTheme = { ...base, colors: { ...base.colors, background: theme.bg, card: theme.surface, text: theme.text, border: theme.border, primary: theme.primary } };
   return (
-    <PaperProvider>
-      <NavigationContainer ref={navigationRef}>
-        <PubNubProvider client={pubnub}>
-          <StackRoutes />
-        </PubNubProvider>
-      </NavigationContainer>
-    </PaperProvider>
+    <NavigationContainer ref={navigationRef} theme={navTheme}>
+      <StackRoutes />
+    </NavigationContainer>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <Raiz />
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}

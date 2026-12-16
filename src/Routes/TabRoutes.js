@@ -1,84 +1,109 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import Icon2 from "react-native-vector-icons/Entypo";
-import { FontAwesome6 } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Icon from '../components/Icon';
+import { Loading, Screen } from '../components/ui';
+import { useTheme } from '../theme/ThemeContext';
+import useSessao from '../hooks/useSessao';
+import { getNaoLidas } from '../Services/chatService';
+
 import Home from '../Screens/Home';
-import Mountedworkouts from '../Screens/Workouts/MountedWorkouts/index';
-import Pagamentos from '../Screens/Payments/index';
-import Perfil from '../Screens/profile/index';
-import Chat from '../Screens/Chat/index';
-import { getTheme } from '../Services/session';
+import MeusTreinos from '../Screens/Treinos/MeusTreinos';
+import PainelInstrutor from '../Screens/Instrutor/Painel';
+import Conversas from '../Screens/Chat/Conversas';
+import MinhaMensalidade from '../Screens/Pagamentos/MinhaMensalidade';
+import Perfil from '../Screens/Perfil';
+import PainelAdmin from '../Screens/Admin/Painel';
+import PagamentosAdmin from '../Screens/Admin/Pagamentos';
+import FeedbacksAdmin from '../Screens/Admin/Feedbacks';
 
 const Tab = createBottomTabNavigator();
 
-function MyTabs({ navigation }) {
-  const [escuro, setEscuro] = useState(false); // padrão do app: tema claro
+// [rota, componente, rótulo, ícone ativo, ícone inativo]
+const ABAS = {
+  aluno: [
+    ['Inicio', Home, 'Início', 'home', 'home-outline'],
+    ['Treinos', MeusTreinos, 'Treinos', 'barbell', 'barbell-outline'],
+    ['Chat', Conversas, 'Chat', 'chatbubbles', 'chatbubbles-outline'],
+    ['Pagamentos', MinhaMensalidade, 'Mensalidade', 'card', 'card-outline'],
+    ['Perfil', Perfil, 'Perfil', 'person', 'person-outline'],
+  ],
+  instrutor: [
+    ['Inicio', Home, 'Início', 'home', 'home-outline'],
+    ['Treinos', PainelInstrutor, 'Treinos', 'barbell', 'barbell-outline'],
+    ['Chat', Conversas, 'Chat', 'chatbubbles', 'chatbubbles-outline'],
+    ['Perfil', Perfil, 'Perfil', 'person', 'person-outline'],
+  ],
+  admin: [
+    ['Painel', PainelAdmin, 'Painel', 'grid', 'grid-outline'],
+    ['Pagamentos', PagamentosAdmin, 'Pagamentos', 'card', 'card-outline'],
+    ['Chat', Conversas, 'Chat', 'chatbubbles', 'chatbubbles-outline'],
+    ['Feedbacks', FeedbacksAdmin, 'Feedbacks', 'star', 'star-outline'],
+    ['Perfil', Perfil, 'Perfil', 'person', 'person-outline'],
+  ],
+};
 
-  // Recarrega o tema sempre que a tela ganha foco (ex.: ao voltar da tela de Temas)
+/** Selo de mensagens não lidas na aba Chat (consulta o servidor a cada 15 segundos). */
+function useNaoLidas() {
+  const [total, setTotal] = useState(0);
+  const ativo = useRef(true);
+  const atualizar = useCallback(() => {
+    getNaoLidas().then((r) => ativo.current && setTotal(r.total)).catch(() => {});
+  }, []);
   useEffect(() => {
-    const loadTheme = () => getTheme().then((tema) => setEscuro(tema === 'escuro'));
-    loadTheme();
-    return navigation.addListener('focus', loadTheme);
-  }, [navigation]);
+    ativo.current = true;
+    atualizar();
+    const timer = setInterval(atualizar, 15000);
+    return () => {
+      ativo.current = false;
+      clearInterval(timer);
+    };
+  }, [atualizar]);
+  return [total, atualizar];
+}
 
-  const tabBarColor = escuro ? "#111827" : "#ffffff";
-  const cordesativado = escuro ? "#8E8E8F" : "#000";
+/** Barra de abas do app. Cada tipo de usuário (aluno, instrutor, admin) vê as suas abas. */
+export default function TabRoutes() {
+  const { theme } = useTheme();
+  const sessao = useSessao();
+  const insets = useSafeAreaInsets();
+  const [naoLidas, atualizarNaoLidas] = useNaoLidas();
+
+  if (!sessao) {
+    return <Screen><Loading /></Screen>;
+  }
+  const abas = ABAS[sessao.userType] || ABAS.aluno;
 
   return (
     <Tab.Navigator
       screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: theme.accent,
+        tabBarInactiveTintColor: theme.muted,
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginBottom: 2 },
         tabBarStyle: {
-          backgroundColor: tabBarColor,
-          borderTopColor: "transparent",
-          paddingTop: 3,
-          paddingBottom: 3,
+          backgroundColor: theme.tabBar,
+          borderTopColor: theme.border,
+          height: 58 + insets.bottom,
+          paddingTop: 6,
+          paddingBottom: insets.bottom > 0 ? insets.bottom : 6,
         },
-        tabBarActiveTintColor: "#6A11F5", // Cor ativa da tab
-        tabBarInactiveTintColor: cordesativado, // Cor dos ícones inativos (pretos)
+        tabBarBadgeStyle: { backgroundColor: theme.primary, color: '#fff', fontSize: 11 },
       }}
+      screenListeners={{ state: atualizarNaoLidas }}
     >
-      <Tab.Screen 
-        name="Home" 
-        component={Home}
-        options={{
-          tabBarIcon: ({ size, color }) => <Icon2 name='home' size={size} color={color} />,
-          headerShown: false,
-        }}
-      />
-      <Tab.Screen 
-        name="Chat" 
-        component={Chat}
-        options={{
-          tabBarIcon: ({ size, color }) => <Icon2 name='flow-branch' size={size} color={color} />,
-          headerShown: false,
-        }}
-      />
-      <Tab.Screen 
-        name="Treinos" 
-        component={Mountedworkouts}
-        options={{
-          tabBarIcon: ({ size, color }) => <Icon2 name='book' size={size} color={color} />,
-          headerShown: false,
-        }}
-      />
-      <Tab.Screen
-        name="Pagamentos" 
-        component={Pagamentos}
-        options={{
-          tabBarIcon: ({ size, color }) => <FontAwesome6 name="dollar-sign" size={size} color={color} />,
-          headerShown: false,
-        }}
-      />
-      <Tab.Screen 
-        name="Perfil" 
-        component={Perfil}
-        options={{
-          tabBarIcon: ({ size, color }) => <Icon2 name='user' size={size} color={color} />,
-          headerShown: false,
-        }}
-      />
+      {abas.map(([nome, componente, rotulo, ativo, inativo]) => (
+        <Tab.Screen
+          key={nome}
+          name={nome}
+          component={componente}
+          options={{
+            tabBarLabel: rotulo,
+            tabBarBadge: nome === 'Chat' && naoLidas > 0 ? (naoLidas > 99 ? '99+' : naoLidas) : undefined,
+            tabBarIcon: ({ focused, color, size }) => <Icon name={focused ? ativo : inativo} size={size + 2} color={color} />,
+          }}
+        />
+      ))}
     </Tab.Navigator>
   );
 }
-
-export default MyTabs;
