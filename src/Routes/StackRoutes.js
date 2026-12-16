@@ -1,54 +1,71 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { createStackNavigator } from '@react-navigation/stack';
-import MyTabs from './TabRoutes.js';
-import Login from '../Screens/Login/index.js';
-import Chat from "../Screens/Chat/index.js";
-import Payments from '../Screens/Payments/index';
-import Feedback from '../Screens/Feedback/index.js';
-import { ChatView } from "../Views/Chat.js";
+import { Loading, Screen } from '../components/ui';
+import { getToken } from '../Services/session';
 
-import WorkoutSolicitation from "../Screens/Workouts/Personal/treinoPersonal.js";
-import WorkoutMontage from "../Screens/Workouts/Personal/MontageWorkouts/montagem_treino.js";
-import WorkoutMontageAluno from "../Screens/Workouts/WorkoutMontage/montagem_treino.js";
-import ResponseTechnicalSheet from "../Screens/Workouts/Personal/ResponseTechnicalSheet/index.js";
-import Profile from "../Screens/profile/index.js";
-import Themes from "../Screens/profile/Themes/index.js";
-import TechnicalSheet from "../Screens/Workouts/TechnicalSheet/index.js";
-import TechnicalSheet2 from "../Screens/Workouts/TechnicalSheet/index2.js";
-import WaitingScreen from "../Screens/Workouts/TechnicalSheet/TelaEspera.js";
-import Exercises from "../Screens/Workouts/Exercises/index.js";
-import Personal from "../Screens/Personal/index.js";
+import MyTabs from './TabRoutes';
+import Login from '../Screens/Login';
+import Conversa from '../Screens/Chat/Conversa';
+import NovaConversa from '../Screens/Chat/NovaConversa';
+import TreinoDetalhe from '../Screens/Treinos/TreinoDetalhe';
+import TreinoEditor from '../Screens/Treinos/TreinoEditor';
+import EscolherExercicio from '../Screens/Treinos/EscolherExercicio';
+import Modelos from '../Screens/Treinos/Modelos';
+import ModeloDetalhe from '../Screens/Treinos/ModeloDetalhe';
+import FichaForm from '../Screens/Treinos/FichaForm';
+import Solicitacao from '../Screens/Treinos/Solicitacao';
+import FichaDetalhe from '../Screens/Instrutor/FichaDetalhe';
+import AlunoTreinos from '../Screens/Instrutor/AlunoTreinos';
+import AdminAviso from '../Screens/Admin/Aviso';
+import Temas from '../Screens/Perfil/Temas';
+import MeusDados from '../Screens/Perfil/MeusDados';
+import AlterarSenha from '../Screens/Perfil/AlterarSenha';
+import Ajuda from '../Screens/Perfil/Ajuda';
+import Sobre from '../Screens/Perfil/Sobre';
+import Feedback from '../Screens/Perfil/Feedback';
 
 const Stack = createStackNavigator();
 
-// Todas as telas ficam sem cabeçalho nativo (cada tela desenha o seu)
-const semCabecalho = { headerShown: false };
-
-// [nome da rota, componente]
+// [nome da rota, componente]. Todas as telas desenham o próprio cabeçalho.
 const TELAS = [
   ['Login', Login],
-  ['Home', MyTabs],
-  ['Chat', Chat],
-  ['ChatView', ChatView],
-  ['Payments', Payments],
+  ['Main', MyTabs],
+  ['ChatConversa', Conversa],
+  ['NovaConversa', NovaConversa],
+  ['TreinoDetalhe', TreinoDetalhe],
+  ['TreinoEditor', TreinoEditor],
+  ['EscolherExercicio', EscolherExercicio],
+  ['Modelos', Modelos],
+  ['ModeloDetalhe', ModeloDetalhe],
+  ['FichaForm', FichaForm],
+  ['Solicitacao', Solicitacao],
+  ['FichaDetalhe', FichaDetalhe],
+  ['AlunoTreinos', AlunoTreinos],
+  ['AdminAviso', AdminAviso],
+  ['Temas', Temas],
+  ['MeusDados', MeusDados],
+  ['AlterarSenha', AlterarSenha],
+  ['Ajuda', Ajuda],
+  ['Sobre', Sobre],
   ['Feedback', Feedback],
-  ['Profile', Profile],
-  ['Themes', Themes],
-  ['Personal', Personal],
-  ['Exercises', Exercises],
-  ['WorkoutMontageAluno', WorkoutMontageAluno],
-  ['TechnicalSheet', TechnicalSheet],
-  ['TechnicalSheet2', TechnicalSheet2],
-  ['waitingScreen', WaitingScreen],
-  // Telas do instrutor
-  ['WorkoutSolicitation', WorkoutSolicitation],
-  ['WorkoutMontage', WorkoutMontage],
-  ['ResponseTechnicalSheet', ResponseTechnicalSheet],
 ];
 
 function StackRoutes() {
+  const [inicial, setInicial] = useState(null);
+
+  // Quem já fez login entra direto; se a sessão expirou, o primeiro pedido ao servidor volta para o login.
+  useEffect(() => {
+    getToken()
+      .then((token) => setInicial(token ? 'Main' : 'Login'))
+      .catch(() => setInicial('Login'));
+  }, []);
+
+  if (!inicial) {
+    return <Screen><Loading /></Screen>;
+  }
+
   return (
-    <Stack.Navigator initialRouteName="Login" screenOptions={semCabecalho}>
+    <Stack.Navigator initialRouteName={inicial} screenOptions={{ headerShown: false }}>
       {TELAS.map(([name, component]) => (
         <Stack.Screen key={name} name={name} component={component} />
       ))}
