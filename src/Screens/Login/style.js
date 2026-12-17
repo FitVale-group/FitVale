@@ -1,127 +1,161 @@
-// LoginStyles.js
-import { StyleSheet } from 'react-native';
+import { Platform, StatusBar, StyleSheet } from 'react-native';
+
+const ROXO_PRINCIPAL = '#6A11F5';
+
+export const paletas = {
+  claro: {
+    background: '#FFFFFF',
+    fitColor: '#000000',
+    text: '#111827',
+    subtext: '#6B7280',
+    label: '#1F2937',
+    inputBg: '#F9FAFB',
+    inputBorder: '#D1D5DB',
+    placeholder: '#9CA3AF',
+    primary: ROXO_PRINCIPAL,
+    link: ROXO_PRINCIPAL,
+    toggleBg: '#F3F4F6',
+    toggleBorder: '#E5E7EB',
+    toggleIcon: '#111827',
+    iconMuted: '#6B7280',
+    error: '#EF4444',
+    statusBar: 'dark-content',
+  },
+  escuro: {
+    background: '#0A0C12',
+    fitColor: '#FFFFFF',
+    text: '#F9FAFB',
+    subtext: '#9CA3AF',
+    label: '#E5E7EB',
+    inputBg: '#121520',
+    inputBorder: '#262B3D',
+    placeholder: '#6B7280',
+    primary: ROXO_PRINCIPAL,
+    link: '#8F4BFF',
+    toggleBg: '#161A28',
+    toggleBorder: '#262B3D',
+    toggleIcon: '#F3F4F6',
+    iconMuted: '#9CA3AF',
+    error: '#F87171',
+    statusBar: 'light-content',
+  },
+};
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
-    backgroundColor: '#fff',
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight || 0 : 0,
+  },
+  keyboardView: {
+    flex: 1,
+  },
+  topBar: {
+    width: '100%',
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    alignItems: 'flex-end',
+  },
+  themeToggle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonVerify: {
-    width: 12,
-    height: 12,
-    position: "absolute",
-    backgroundColor: "#FFF",
-    marginTop: 605,
-    marginLeft: 220,
+  content: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    paddingBottom: 48,
+    width: '100%',
+    maxWidth: 420,
+    alignSelf: 'center',
   },
-  TextLembre: {
-    marginLeft: 240,
-    marginTop: 600,
-    position: "absolute",
-    color: "#FFF",
-    fontWeight: "bold",
+  header: {
+    alignItems: 'center',
+    marginBottom: 36,
   },
-  TextSenhaEsquece: {
-    color: "#FFF",
-    position: "absolute",
-    marginTop: 455,
-    marginLeft: 210,
-    fontWeight: "bold",
+  brand: {
+    fontSize: 36,
+    fontWeight: '800',
+    letterSpacing: -0.5,
   },
-  textLogin: {
-    color: "#FFF",
-    fontSize: 20,
-    fontWeight: "bold",
+  brandVale: {
+    color: ROXO_PRINCIPAL,
   },
-  layoutBotaoLogin: {
-    height: 150,
-    width: 200,
-    backgroundColor: "#18191E",
-    position: "absolute",
-    marginTop: 490,
-    marginLeft: 90,
-    justifyContent: "center",
-    alignItems: "center",
+  subtitle: {
+    fontSize: 14,
+    marginTop: 6,
   },
-  BotaoLogin: {
-    width: 290,
-    height: 50,
-    backgroundColor: "#6A11F5",
+  form: {
+    width: '100%',
+  },
+  fieldGroup: {
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: '600',
+    marginBottom: 6,
+  },
+  input: {
+    width: '100%',
+    height: 48,
     borderRadius: 10,
-    textAlign: "center",
-    justifyContent: "center",
-    alignItems: "center",
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    fontSize: 15,
   },
-  textBotaoLogin: {
-    textAlign: "center",
+  passwordContainer: {
+    width: '100%',
+    height: 48,
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  textEmail: {
-    fontSize: 20,
-    color: "#FFF",
-    fontWeight: "bold",
+  passwordInput: {
+    flex: 1,
+    height: '100%',
+    paddingLeft: 14,
+    paddingRight: 8,
+    fontSize: 15,
   },
-  textSenha: {
-    fontSize: 20,
-    color: "#FFF",
-    fontWeight: "bold",
+  eyeButton: {
+    paddingHorizontal: 14,
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  layoutBackText: {
-    width: 200,
-    height: 100,
+  errorText: {
+    fontSize: 12,
+    marginTop: 5,
   },
-  textBack: {
-    fontSize: 32,
-    fontWeight: "bold",
-    color: "#FFF",
+  forgotButton: {
+    alignSelf: 'flex-end',
+    marginTop: 2,
+    marginBottom: 20,
   },
-  layoutBack: {
-    width: "100%",
-    height: "100%",
-    backgroundColor: "#18191E",
+  forgotText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
-  layoutIconBack: {
-    width: 100,
-    height: 100,
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 15,
-    marginLeft: 5,
+  loginButton: {
+    width: '100%',
+    height: 50,
+    borderRadius: 10,
+    backgroundColor: ROXO_PRINCIPAL,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  textInputEmail: {
-    width: 300,
-    height: 55,
-    borderRadius: 5,
-    backgroundColor: "#393939",
-    marginLeft: 40,
-    paddingLeft: 10,
-    color: "#FFF",
+  loginButtonDisabled: {
+    opacity: 0.7,
   },
-  textInputSenha: {
-    width: 300,
-    height: 55,
-    borderRadius: 5,
-    backgroundColor: "#393939",
-    marginLeft: 40,
-    marginTop: 50,
-    paddingLeft: 10,
-    color: "#FFF",
-  },
-  layoutTextBack: {
-    width: 200,
-    height: 100,
-    marginLeft: 50,
-    marginTop: 70,
-  },
-  layoutButton: {
-    height: 40,
-    width: 45,
-    position: "absolute",
-  },
-  layoutHome: {
-    height: 500,
-    width: 400,
+  loginButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
   },
 });
 

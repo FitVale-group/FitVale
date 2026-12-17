@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { Alert, Dimensions, Image, RefreshControl, ScrollView, StatusBar, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Badge, EmptyState, Stars } from '../components/ui';
@@ -10,11 +11,10 @@ import usePerfil from '../hooks/usePerfil';
 import { getInstrutores } from '../Services/usuarioService';
 import { getModelos } from '../Services/treinoService';
 import { getFeedbacksPublicos } from '../Services/feedbackService';
-import { abrirConversa } from '../Services/chatService';
+import { abrirConversa, getNaoLidas } from '../Services/chatService';
 import { errorMessage } from '../Services/api';
 import { nomeCurto, tempoRelativo } from '../utils/format';
 import inicialImage from '../../assets/inicialImage.png';
-import logo from '../../assets/FitValeLogo.png';
 
 const { height, width } = Dimensions.get('window');
 
@@ -24,6 +24,14 @@ export default function Home({ navigation }) {
   const sessao = useSessao();
   const insets = useSafeAreaInsets();
   const { perfil } = usePerfil();
+  const [naoLidas, setNaoLidas] = useState(0);
+  useFocusEffect(useCallback(() => {
+    let vivo = true;
+    const buscar = () => getNaoLidas().then((r) => vivo && setNaoLidas(r.total)).catch(() => {});
+    buscar();
+    const timer = setInterval(buscar, 15000);
+    return () => { vivo = false; clearInterval(timer); };
+  }, []));
 
   const { dados, atualizando, recarregar } = useCarregar(async () => {
     // Cada bloco carrega sozinho: se um falhar, os outros continuam aparecendo.
@@ -56,12 +64,12 @@ export default function Home({ navigation }) {
       {/* ================= NAVBAR ================= */}
       <View style={[s.navbar, { paddingTop: insets.top + 8 }]}>
         <View style={s.navMarca}>
-          <Image source={logo} style={s.navLogo} />
           <Text style={s.navNome}>Fit<Text style={s.highlight}>Vale</Text></Text>
         </View>
         <View style={s.navAcoes}>
-          <TouchableOpacity style={s.navBotao} onPress={() => navigation.navigate('Chat')} accessibilityLabel="Abrir o chat">
-            <Icon name="chatbubble-ellipses-outline" size={22} color={theme.text} />
+          <TouchableOpacity style={s.navBotao} onPress={() => navigation.navigate('Chat')} accessibilityLabel="Notificações">
+            <Icon name="notifications-outline" size={22} color={theme.text} />
+            {naoLidas > 0 ? <View style={s.navSelo}><Text style={s.navSeloTxt}>{naoLidas > 9 ? '9+' : naoLidas}</Text></View> : null}
           </TouchableOpacity>
           <TouchableOpacity onPress={() => navigation.navigate('Perfil')} accessibilityLabel="Abrir o perfil">
             <Avatar uri={perfil?.imagem} nome={perfil?.nome || sessao?.userName || ''} tamanho={36} borda />
@@ -209,7 +217,8 @@ export default function Home({ navigation }) {
 const criarEstilos = (t) => ({
   navbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: t.surface, paddingHorizontal: 20, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: t.border },
   navMarca: { flexDirection: 'row', alignItems: 'center' },
-  navLogo: { width: 34, height: 34, resizeMode: 'contain', marginRight: 8 },
+  navSelo: { position: 'absolute', top: -2, right: -2, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: t.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 2, borderColor: t.surface },
+  navSeloTxt: { color: '#fff', fontSize: 9, fontWeight: 'bold' },
   navNome: { color: t.text, fontSize: 20, fontWeight: 'bold' },
   navAcoes: { flexDirection: 'row', alignItems: 'center' },
   navBotao: { width: 38, height: 38, borderRadius: 19, backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
@@ -233,7 +242,7 @@ const criarEstilos = (t) => ({
   vazio: { color: t.muted, fontSize: 14, paddingVertical: 10 },
   cardsContainer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   card: {
-    width: width * 0.44, backgroundColor: t.cardAlt, borderRadius: 18, padding: 20, marginBottom: 20,
+    width: (width - 52) / 2, backgroundColor: t.cardAlt, borderRadius: 18, padding: 20, marginBottom: 20,
     alignItems: 'center', borderWidth: 1, borderColor: t.borderStrong,
   },
   nomeInstrutor: { color: t.text, fontSize: 16, fontWeight: 'bold' },
@@ -244,7 +253,7 @@ const criarEstilos = (t) => ({
   treinosSection: { backgroundColor: t.bg, paddingTop: 50, paddingBottom: 40, paddingHorizontal: 20 },
   treinosGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   treinoCard: {
-    width: width * 0.44, backgroundColor: t.card, borderRadius: 18, padding: 18, marginBottom: 20,
+    width: (width - 52) / 2, backgroundColor: t.card, borderRadius: 18, padding: 18, marginBottom: 20,
     borderWidth: 1, borderColor: t.border,
   },
   badgeNivel: { alignSelf: 'flex-end', backgroundColor: t.primarySoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, marginBottom: 10 },

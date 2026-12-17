@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '../components/Icon';
 import { Loading, Screen } from '../components/ui';
-import { useTheme } from '../theme/ThemeContext';
+import BarraAbas from '../components/BarraAbas';
 import useSessao from '../hooks/useSessao';
 import { getNaoLidas } from '../Services/chatService';
 import { getStatusPagamento } from '../Services/pagamentoService';
@@ -90,9 +89,7 @@ function useVencido(ehAluno) {
 
 /** Barra de abas do app. Cada tipo de usuário (aluno, instrutor, admin) vê as suas abas. */
 export default function TabRoutes() {
-  const { theme } = useTheme();
   const sessao = useSessao();
-  const insets = useSafeAreaInsets();
   const [naoLidas, atualizarNaoLidas] = useNaoLidas();
   const [vencido, atualizarVencido] = useVencido(sessao?.userType === 'aluno');
 
@@ -108,20 +105,8 @@ export default function TabRoutes() {
     <Tab.Navigator
       key={vencido ? 'vencido' : 'normal'}
       initialRouteName={vencido ? 'Pagamentos' : undefined}
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: theme.accent,
-        tabBarInactiveTintColor: theme.muted,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginBottom: 2 },
-        tabBarStyle: {
-          backgroundColor: theme.tabBar,
-          borderTopColor: theme.border,
-          height: 58 + insets.bottom,
-          paddingTop: 6,
-          paddingBottom: insets.bottom > 0 ? insets.bottom : 6,
-        },
-        tabBarBadgeStyle: { backgroundColor: theme.primary, color: '#fff', fontSize: 11 },
-      }}
+      tabBar={(props) => <BarraAbas {...props} />}
+      screenOptions={{ headerShown: false }}
       screenListeners={{ state: () => { atualizarNaoLidas(); atualizarVencido(); } }}
     >
       {abas.map(([nome, componente, rotulo, ativo, inativo]) => (
@@ -132,7 +117,7 @@ export default function TabRoutes() {
           options={{
             tabBarLabel: rotulo,
             tabBarBadge: nome === 'Chat' && naoLidas > 0 ? (naoLidas > 99 ? '99+' : naoLidas) : undefined,
-            tabBarIcon: ({ focused, color, size }) => <Icon name={focused ? ativo : inativo} size={size + 2} color={color} />,
+            tabBarIcon: ({ focused, color, size }) => <Icon name={focused ? ativo : inativo} size={size} color={color} />,
           }}
         />
       ))}
